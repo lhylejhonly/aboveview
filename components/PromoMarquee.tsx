@@ -1,6 +1,6 @@
 export function PromoMarquee() {
   return (
-    <div className="relative z-30 overflow-hidden border-b border-[#4A4036] bg-[#1F1D1B] py-3 text-[#F4F1EE] shadow-[0_4px_18px_rgba(31,29,27,.12)]">
+    <div className="relative z-30 overflow-hidden border-b border-[#4A4036] bg-[#1F1D1B] py-2 text-[#F4F1EE] shadow-[0_4px_18px_rgba(31,29,27,.12)]">
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-gradient-to-r from-[#1F1D1B] to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-gradient-to-l from-[#1F1D1B] to-transparent" />
       <div className="flex w-max animate-promo-marquee whitespace-nowrap">

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowDown, RotateCcw } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import StarBurst from '@/components/StarBurst';
 
 interface BrandHeaderProps {
@@ -20,10 +20,10 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
   onOpenTikTokShop,
   onOpenWallpaperStudio,
 }) => {
-  const [animationKey, setAnimationKey] = useState(0);
+  const animationKey = 0;
 
   return (
-    <section className="relative h-[min(78svh,680px)] min-h-[min(540px,100svh)] overflow-hidden bg-[#0A0A0A] text-white sm:min-h-[480px] max-[380px]:min-h-[min(510px,100svh)]">
+    <section className="relative h-[min(100svh,900px)] min-h-[min(680px,100svh)] overflow-hidden bg-[#0A0A0A] text-white sm:min-h-[480px] max-[380px]:min-h-[min(510px,100svh)]">
       <motion.div
         key={`background-${animationKey}`}
         initial={{ scale: 1.01, opacity: 0 }}
@@ -35,7 +35,7 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
           src="/images/above-hero.jpg.jpg"
           alt="Above Apprl collection"
           fetchPriority="high"
-          className="h-full w-full object-cover object-center"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div className="absolute inset-0 bg-[#0A0A0A]/45 md:bg-[#0A0A0A]/65" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/45 to-[#0A0A0A]/10" />
@@ -44,11 +44,11 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_65%_at_50%_45%,rgba(212,180,131,0.18)_0%,rgba(10,10,10,0.05)_42%,transparent_72%)]" />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(212,180,131,0.08),transparent_32%,transparent_68%,rgba(255,255,255,0.04))]" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.62)_100%)]" />
-      <div className="pointer-events-none absolute inset-0 opacity-[0.035] [background-image:linear-gradient(rgba(255,255,255,0.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.7)_1px,transparent_1px)] [background-size:56px_56px]" />
       <div className="pointer-events-none absolute left-[10%] top-[22%] hidden text-lg text-[#D4B483]/60 sm:block" aria-hidden="true">✦</div>
       <div className="pointer-events-none absolute right-[17%] top-[30%] hidden text-xs text-[#D4B483]/50 sm:block" aria-hidden="true">✧</div>
       <StarBurst centerY={58} className="hidden sm:block" />
       <div className="relative z-10 flex h-full min-h-0 flex-col items-center justify-center px-5 py-16 text-center sm:px-4 sm:py-16">
+        <div className="flex flex-col items-center">
         <motion.div
           key={`tag-${animationKey}`}
           initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
@@ -101,26 +101,18 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
           <span>Shop the collection</span>
           <span aria-hidden="true" className="pointer-events-none absolute bottom-1 left-1/2 h-px w-0 -translate-x-1/2 bg-[#C3A477] transition-[width] duration-300 ease-out group-hover:w-[calc(100%-1rem)]" />
         </motion.a>
+        </div>
 
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 1.2 }}
-          className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 sm:static sm:mt-14 sm:flex sm:translate-x-0"
+          className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex"
         >
           <motion.div animate={{ y: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.6, ease: 'easeInOut' }} className="h-6 w-px bg-gradient-to-b from-[#D4B483]/60 to-transparent" />
-          <span className="text-[9px] uppercase tracking-[0.3em] text-white/35">Scroll</span>
+          <span className="text-[9px] uppercase tracking-[0.3em] text-white/35">Trust the above</span>
           <ArrowDown className="h-3 w-3 text-[#D4B483]/50" />
         </motion.div>
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 1.1 }} className="absolute bottom-10 right-8 hidden flex-col items-end gap-1 md:flex">
-        <span className="text-[9px] uppercase tracking-[0.3em] text-white/35">SS25 Collection</span>
-        <span className="text-[9px] uppercase tracking-[0.3em] text-[#D4B483]/60">Above Apparel</span>
-      </motion.div>
-
-      <button onClick={() => setAnimationKey((key) => key + 1)} className="absolute bottom-2.5 right-3 z-20 flex items-center gap-1 rounded-md border border-transparent px-2 py-1 text-[9px] uppercase tracking-widest text-white/40 transition-opacity hover:border-white/20 hover:bg-white/10 hover:text-white sm:right-6" title="Replay title reveal">
-        <RotateCcw className="h-2.5 w-2.5" />
-        <span className="hidden sm:inline">Replay Intro</span>
-      </button>
     </section>
   );
 };
