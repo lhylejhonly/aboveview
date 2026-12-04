@@ -8,6 +8,7 @@ import { formatPrice } from '@/lib/currency';
 import { ProductReviews } from '@/components/ProductReviews';
 import { Footer } from '@/components/Footer';
 import { getProductSizeStock } from '@/lib/inventory';
+import { NotifyMeForm } from '@/components/NotifyMeForm';
 
 interface QuickViewModalProps {
   product: Product | null;
@@ -281,6 +282,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, product
             {/* Action Buttons */}
             <div className="mt-8 flex flex-col gap-2 border-t border-[#D6CFC7] pt-6">
               {!unavailable && (product.isComingSoon || selectedSizeStock > 0) && <button onClick={() => onAddToCart?.(product, selectedSize)} className="w-full border border-[#2D2926] py-3.5 px-4 text-[#2D2926] font-sans text-xs font-black uppercase tracking-widest transition-colors hover:bg-[#EEEAE4]">ADD TO CART</button>}
+              {unavailable && <NotifyMeForm productId={product.id} />}
               <button
                 onClick={() => { if (!unavailable && (product.isComingSoon || selectedSizeStock > 0)) onOrder?.(product, selectedSize); }}
                 disabled={unavailable || (!product.isComingSoon && selectedSizeStock <= 0)}

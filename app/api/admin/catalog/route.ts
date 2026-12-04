@@ -12,7 +12,18 @@ export async function POST(request: NextRequest) {
     const { action, value } = await request.json();
     const supabase = getSupabaseAdmin();
     let result;
-    if (action === 'insert-product' || action === 'upsert-product') result = await supabase.from('products').upsert(productToDb(value));
+    if (action === 'insert-product' || action === 'upsert-product') {
+      const nextProduct = productToDb(value);
+      result = await supabase.from('products').upsert(nextProduct);
+    }
+    else if (action === 'notify-product') {
+      const { data: product, error: productError } = await supabase.from('products').select('id, name, front_image, stock_count').eq('id', value.id).maybeSingle();
+      if (productError || !product) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
+      if (product.stock_count <= 0) return NextResponse.json({ error: 'Set the product stock above zero before notifying customers.' }, { status: 400 });
+      const { notifyProductSubscribers } = await import('@/lib/availability-notifications');
+      const sent = await notifyProductSubscribers(product);
+      return NextResponse.json({ ok: true, sent });
+    }
     else if (action === 'delete-product') result = await supabase.from('products').delete().eq('id', value.id);
     else if (action === 'insert-category' || action === 'upsert-category') result = await supabase.from('categories').upsert(value);
     else if (action === 'delete-category') result = await supabase.from('categories').delete().eq('id', value.id);

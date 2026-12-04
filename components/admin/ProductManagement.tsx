@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Edit3, Eye, Plus, Search, Trash2, X } from "lucide-react";
+import { Edit3, Eye, Plus, Search, Send, Trash2, X } from "lucide-react";
 import { Product } from "@/types";
 import { useAdmin } from "@/context/AdminContext";
 import { fetchProductById, uploadProductImage } from "@/lib/db";
@@ -580,6 +580,8 @@ export function ProductManagement() {
   const [details, setDetails] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [notifyMessage, setNotifyMessage] = useState<string | null>(null);
+  const [notifying, setNotifying] = useState<string | null>(null);
   const pageSize = 10;
   const active = products.filter((p) => p.stockCount > 0).length;
   const out = products.filter((p) => p.stockCount === 0).length;
@@ -615,6 +617,20 @@ export function ProductManagement() {
   const setFilter = (setter: (value: string) => void, value: string) => {
     setter(value);
     setPage(1);
+  };
+  const notifyUsers = async (product: Product) => {
+    if (product.stockCount <= 0 || notifying) return;
+    setNotifying(product.id);
+    setActionError(null);
+    setNotifyMessage(null);
+    try {
+      const response = await fetch("/api/admin/catalog", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "notify-product", value: { id: product.id } }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Unable to send notifications.");
+      setNotifyMessage(body.sent ? `Sent ${body.sent} availability email${body.sent === 1 ? "" : "s"} for ${product.name}.` : `No pending subscribers for ${product.name}.`);
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : "Unable to send notifications.");
+    } finally { setNotifying(null); }
   };
   if (loading)
     return (
@@ -652,6 +668,7 @@ export function ProductManagement() {
           {actionError}
         </div>
       )}
+      {notifyMessage && <div className="rounded-lg bg-[#e7eadb] p-3 text-xs text-[#58603c]">{notifyMessage}</div>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-[#deded8] bg-white p-5">
           <p className="text-xs uppercase tracking-widest text-[#85898a]">
@@ -810,6 +827,14 @@ export function ProductManagement() {
                         className="rounded-md p-2 text-[#74784f] hover:bg-[#edf0e3]"
                       >
                         <Edit3 className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => notifyUsers(product)}
+                        disabled={product.stockCount <= 0 || notifying === product.id}
+                        title={product.stockCount <= 0 ? "Set stock above zero first" : "Notify users"}
+                        className="rounded-md p-2 text-[#58704b] hover:bg-[#edf0e3] disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        <Send className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => setDeleting(product.id)}
