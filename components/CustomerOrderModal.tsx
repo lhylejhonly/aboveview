@@ -6,12 +6,12 @@ import {
   Check,
   LockKeyhole,
   LogIn,
+  Mail,
   MapPin,
   PackageCheck,
   QrCode,
   ShoppingBag,
   TicketPercent,
-  UserPlus,
   X,
 } from "lucide-react";
 import { Product } from "@/types";
@@ -25,7 +25,6 @@ interface CustomerOrderModalProps {
   onClose: () => void;
   onOpenProfile: () => void;
 }
-type AuthMode = "sign-in" | "sign-up";
 type PaymentMethod = "qr";
 interface CustomerProfile {
   full_name: string;
@@ -68,9 +67,7 @@ export function CustomerOrderModal({
   onClose,
   onOpenProfile,
 }: CustomerOrderModalProps) {
-  const [authMode, setAuthMode] = useState<AuthMode>("sign-in");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [profile, setProfile] = useState<CustomerProfile>(emptyProfile);
   const [shipping, setShipping] = useState<ShippingDetails>(emptyShipping);
   const [size, setSize] = useState(initialSize || product?.sizes[0] || "M");
@@ -162,6 +159,15 @@ export function CustomerOrderModal({
     };
   }, [product, initialSize]);
 
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const confirmedSession = session?.user?.email_confirmed_at ? session : null;
+      setUserId(confirmedSession?.user.id ?? null);
+      if (confirmedSession?.user.email) setEmail(confirmedSession.user.email);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
   if (!product) return null;
   const updateProfile = (key: keyof CustomerProfile, value: string) =>
     setProfile((current) => ({ ...current, [key]: value }));
@@ -206,72 +212,18 @@ export function CustomerOrderModal({
     setSubmitting(true);
     setError("");
     setMessage("");
-    if (authMode === "sign-in") {
-      const result = await supabase.auth.signInWithPassword({
-        email,
-        password,
+    try {
+      const response = await fetch("/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+        signal: AbortSignal.timeout(15000),
       });
-      if (result.error) {
-        if (
-          /invalid login credentials|user not found/i.test(result.error.message)
-        ) {
-          try {
-            const response = await fetch("/api/auth/register", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email, password }),
-              signal: AbortSignal.timeout(15000),
-            });
-            const data = (await response.json()) as { error?: string };
-            if (response.ok)
-              setMessage(
-                "Confirmation email sent. Confirm your email, then return here to sign in.",
-              );
-            else if (
-              /already registered|already been registered/i.test(
-                data.error ?? "",
-              )
-            )
-              setError(
-                "This email is already registered. Use your existing password to sign in.",
-              );
-            else setError(data.error ?? result.error.message);
-          } catch {
-            setError(
-              "Unable to send the confirmation email. Please try again.",
-            );
-          }
-        } else setError(result.error.message);
-      } else if (result.data.session && !result.data.user.email_confirmed_at) {
-        await supabase.auth.signOut();
-        setError("Please confirm your email address before signing in.");
-      } else if (result.data.session) {
-        setUserId(result.data.session.user.id);
-        await applyWelcomeOfferIfEligible(result.data.session.user.id);
-        setMessage("Signed in. Complete your delivery details below.");
-      }
-    } else {
-      try {
-        const response = await fetch("/api/auth/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-          signal: AbortSignal.timeout(15000),
-        });
-        const data = (await response.json()) as { error?: string };
-        if (!response.ok)
-          setError(data.error ?? "Unable to create your account.");
-        else {
-          setMessage(
-            "Confirmation email sent by Above Apprl. Open the link in your email, then return here and sign in to continue.",
-          );
-          setAuthMode("sign-in");
-        }
-      } catch {
-        setError(
-          "The registration request timed out. Please check your connection and try again.",
-        );
-      }
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) setError(data.error ?? "Unable to send the sign-in link.");
+      else setMessage("Confirmation link sent. Check your email and click the link to continue. No password is needed.");
+    } catch {
+      setError("Unable to send the confirmation link. Please try again.");
     }
     setSubmitting(false);
   };
@@ -420,12 +372,8 @@ export function CustomerOrderModal({
               </div>
             ) : !userId ? (
               <AuthForm
-                authMode={authMode}
-                setAuthMode={setAuthMode}
                 email={email}
                 setEmail={setEmail}
-                password={password}
-                setPassword={setPassword}
                 submitting={submitting}
                 error={error}
                 message={message}
@@ -862,12 +810,8 @@ function PaymentOption({
 }
 
 function AuthForm({
-  authMode,
-  setAuthMode,
   email,
   setEmail,
-  password,
-  setPassword,
   submitting,
   error,
   message,
@@ -876,12 +820,8 @@ function AuthForm({
   inputClass,
   labelClass,
 }: {
-  authMode: AuthMode;
-  setAuthMode: (mode: AuthMode) => void;
   email: string;
   setEmail: (value: string) => void;
-  password: string;
-  setPassword: (value: string) => void;
   submitting: boolean;
   error: string;
   message: string;
@@ -928,27 +868,12 @@ function AuthForm({
               Keep rising.
             </h3>
           </div>
-          <div className="mb-7 flex border-b border-[#D9D3CA]">
-            <AuthTab
-              active
-              onClick={() => {
-                setAuthMode("sign-in");
-                setError("");
-              }}
-              icon={LogIn}
-            >
-              Sign in
-            </AuthTab>
-            <AuthTab
-              active={false}
-              onClick={() => {
-                setAuthMode("sign-up");
-                setError("");
-              }}
-              icon={UserPlus}
-            >
-              Create account
-            </AuthTab>
+          <div className="mb-7 flex items-center gap-3 border-b border-[#D9D3CA] pb-5">
+            <LogIn className="h-5 w-5 text-[#5A5A40]" />
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#2D2926]">Sign in to continue</p>
+              <p className="mt-1 text-xs text-[#989188]">Enter your email and we’ll send you a secure confirmation link.</p>
+            </div>
           </div>
           <label className={labelClass}>
             Email address
@@ -959,19 +884,6 @@ function AuthForm({
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={inputClass}
-            />
-          </label>
-          <label className={`${labelClass} mt-5`}>
-            Password
-            <input
-              required
-              minLength={6}
-              type="password"
-              autoComplete="current-password"
-              placeholder="Your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               className={inputClass}
             />
           </label>
@@ -995,32 +907,12 @@ function AuthForm({
             disabled={submitting}
             className="mt-7 flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-[#2D2926] px-5 text-xs font-bold uppercase tracking-[.17em] text-[#F4F1EE] transition-colors hover:bg-[#5A5A40] disabled:cursor-wait disabled:opacity-60"
           >
-            {submitting ? "Please wait..." : "Sign in and continue"}
-            <LockKeyhole className="h-4 w-4" />
+            {submitting ? "Sending link..." : "Send confirmation link"}
+            <Mail className="h-4 w-4" />
           </button>
+          <p className="mt-6 text-center text-[10px] leading-5 text-[#989188]">No password needed. New email addresses will automatically create an account.</p>
         </div>
       </form>
     </div>
-  );
-}
-function AuthTab({
-  active,
-  onClick,
-  icon: Icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ElementType;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`relative flex min-h-12 items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[.16em] ${children === "Create account" ? "hidden" : ""} ${active ? "text-[#2D2926] after:absolute after:bottom-[-1px] after:left-0 after:h-0.5 after:w-full after:bg-[#2D2926]" : "text-[#989188]"}`}
-    >
-      <Icon className="h-4 w-4" /> {children}
-    </button>
   );
 }
