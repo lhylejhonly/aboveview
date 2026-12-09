@@ -12,6 +12,7 @@ import {
   Settings,
   Tag,
   TicketPercent,
+  Truck,
   X,
   LogOut,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ const navigation: NavigationItem[] = [
   { href: '/admin/products', label: 'Products', icon: Package },
   { href: '/admin/categories', label: 'Categories', icon: Tag },
   { href: '/admin/vouchers', label: 'Vouchers', icon: TicketPercent },
+  { href: '/admin/shipping', label: 'Shipping', icon: Truck },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

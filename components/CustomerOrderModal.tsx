@@ -34,6 +34,7 @@ interface CustomerProfile {
   delivery_notes: string;
 }
 interface ShippingDetails {
+  region: string;
   province: string;
   city_municipality: string;
   barangay: string;
@@ -49,6 +50,7 @@ const emptyProfile: CustomerProfile = {
   delivery_notes: "",
 };
 const emptyShipping: ShippingDetails = {
+  region: "",
   province: "",
   city_municipality: "",
   barangay: "",
@@ -91,6 +93,10 @@ export function CustomerOrderModal({
   const [voucherMessage, setVoucherMessage] = useState("");
   const [voucherDiscountPercent, setVoucherDiscountPercent] = useState(0);
   const [orderConfirmationOpen, setOrderConfirmationOpen] = useState(false);
+  const [shippingQuoteReference, setShippingQuoteReference] = useState("");
+  const [shippingFee, setShippingFee] = useState(0);
+  const [shippingEstimate, setShippingEstimate] = useState("");
+  const [shippingLoading, setShippingLoading] = useState(false);
 
   const applyWelcomeOfferIfEligible = async (customerId: string) => {
     const { data, error: ordersError } = await supabase
@@ -111,6 +117,9 @@ export function CustomerOrderModal({
     document.body.style.overflow = "hidden";
     setSize(initialSize || product.sizes[0] || "M");
     setShipping(emptyShipping);
+    setShippingQuoteReference("");
+    setShippingFee(0);
+    setShippingEstimate("");
     setQrPaymentModalOpen(false);
     setPaymentAcknowledged(false);
     setReceiptPath("");
@@ -168,18 +177,40 @@ export function CustomerOrderModal({
     return () => subscription.unsubscribe();
   }, []);
 
-  if (!product) return null;
   const updateProfile = (key: keyof CustomerProfile, value: string) =>
     setProfile((current) => ({ ...current, [key]: value }));
   const updateShipping = (key: keyof ShippingDetails, value: string) =>
     setShipping((current) => ({ ...current, [key]: value }));
+  useEffect(() => {
+    if (!userId || !profile.address || !shipping.region || !shipping.province || !shipping.city_municipality || !shipping.barangay || !shipping.postal_code) {
+      setShippingFee(0);
+      setShippingQuoteReference("");
+      return;
+    }
+    const controller = new AbortController();
+    setShippingLoading(true);
+    void fetch('/api/shipping/quote', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal,
+      body: JSON.stringify({ address: { ...shipping, address: profile.address } }),
+    }).then(async (response) => {
+      const data = await response.json() as { amount?: number; quoteReference?: string; estimatedMinDays?: number; estimatedMaxDays?: number };
+      if (!response.ok || !data.quoteReference) throw new Error();
+      setShippingFee(Number(data.amount));
+      setShippingQuoteReference(data.quoteReference);
+      setShippingEstimate(`${data.estimatedMinDays}-${data.estimatedMaxDays} business days`);
+    }).catch(() => {
+      if (!controller.signal.aborted) { setShippingFee(0); setShippingQuoteReference(""); setShippingEstimate(""); }
+    }).finally(() => { if (!controller.signal.aborted) setShippingLoading(false); });
+    return () => controller.abort();
+  }, [userId, profile.address, shipping.region, shipping.province, shipping.city_municipality, shipping.barangay, shipping.postal_code]);
+
+  if (!product) return null;
   const subtotal = product.price * quantity;
   const discount = voucherApplied
     ? Math.round(subtotal * (voucherDiscountPercent / 100) * 100) / 100
     : 0;
   const discountedSubtotal = subtotal - discount;
-  const shippingFee = discountedSubtotal >= 2500 ? 0 : 100;
-  const total = discountedSubtotal + shippingFee;
+  const total = discountedSubtotal + (shippingFee ?? 0);
   const paymentAmount = total;
   const sizeStock = getProductSizeStock(product, size);
   const applyVoucher = async () => {
@@ -231,6 +262,10 @@ export function CustomerOrderModal({
   const handleOrder = (event: React.FormEvent) => {
     event.preventDefault();
     if (!userId) return;
+    if (!shippingQuoteReference) {
+      setError('Enter a complete eligible delivery address so we can calculate shipping.');
+      return;
+    }
     if (!paymentAcknowledged) {
       setQrPaymentModalOpen(true);
       return;
@@ -282,6 +317,11 @@ export function CustomerOrderModal({
         package_weight_kg: Number(shipping.package_weight_kg),
         cod_amount: 0,
         shipping_fee: shippingFee,
+        shipping_provider: "manual",
+        shipping_quote_reference: shippingQuoteReference,
+        estimated_min_days: Number(shippingEstimate.split("-")[0]) || null,
+        estimated_max_days: Number(shippingEstimate.split("-")[1]?.split(" ")[0]) || null,
+        shipping_address_snapshot: { ...deliveryProfile, ...shipping },
         payment_method: paymentMethod,
         deposit_amount: paymentAmount,
         deposit_status: "pending",
@@ -487,8 +527,8 @@ export function CustomerOrderModal({
                     </div>
                   </div>
                   <div className="mt-4 space-y-2 text-xs">
-                    <div className="flex items-center justify-between text-[#6F6963]"><span>Shipping fee</span><span className="font-semibold text-[#2D2926]">{shippingFee === 0 ? "FREE" : formatPrice(shippingFee)}</span></div>
-                    {shippingFee > 0 && <p className="text-[10px] leading-4 text-[#8E8B82]">Free shipping on orders ₱2,500 and above.</p>}
+                    <div className="flex items-center justify-between text-[#6F6963]"><span>Shipping fee</span><span className="font-semibold text-[#2D2926]">{shippingLoading ? "Calculating..." : shippingQuoteReference ? formatPrice(shippingFee) : "—"}</span></div>
+                    {shippingEstimate && <p className="text-[10px] leading-4 text-[#8E8B82]">Estimated delivery: {shippingEstimate}</p>}
                   </div>
                   <div className="mt-5 border-t border-[#E5DFD7] pt-5">
                     <label className={labelClass}>
@@ -532,6 +572,16 @@ export function CustomerOrderModal({
                     </button>
                   </div>
                   <div className="grid gap-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className={labelClass}>Full name<input required value={profile.full_name} onChange={(e) => updateProfile("full_name", e.target.value)} className={inputClass} /></label>
+                      <label className={labelClass}>Contact number<input required value={profile.contact_number} onChange={(e) => updateProfile("contact_number", e.target.value)} className={inputClass} inputMode="tel" /></label>
+                      <label className={labelClass}>Region<input required value={shipping.region} onChange={(e) => updateShipping("region", e.target.value)} className={inputClass} placeholder="e.g. Central Visayas" /></label>
+                      <label className={labelClass}>Province<input required value={shipping.province} onChange={(e) => updateShipping("province", e.target.value)} className={inputClass} /></label>
+                      <label className={labelClass}>City / municipality<input required value={shipping.city_municipality} onChange={(e) => updateShipping("city_municipality", e.target.value)} className={inputClass} /></label>
+                      <label className={labelClass}>Barangay<input required value={shipping.barangay} onChange={(e) => updateShipping("barangay", e.target.value)} className={inputClass} /></label>
+                      <label className={labelClass}>Postal code<input required value={shipping.postal_code} onChange={(e) => updateShipping("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} className={inputClass} inputMode="numeric" /></label>
+                      <label className={`${labelClass} sm:col-span-2`}>Street address<input required value={profile.address} onChange={(e) => updateProfile("address", e.target.value)} className={inputClass} /></label>
+                    </div>
                     <label className={`${labelClass} sm:col-span-2`}>
                       Delivery notes
                       <textarea
