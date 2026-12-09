@@ -42,6 +42,11 @@ interface Profile {
   destination: string;
   address: string;
   delivery_notes: string;
+  region: string;
+  province: string;
+  city_municipality: string;
+  barangay: string;
+  postal_code: string;
 }
 interface SavedAddress extends Profile {
   id: string;
@@ -76,6 +81,11 @@ const emptyProfile: Profile = {
   destination: "",
   address: "",
   delivery_notes: "",
+  region: "",
+  province: "",
+  city_municipality: "",
+  barangay: "",
+  postal_code: "",
 };
 
 export function CustomerProfileModal({
@@ -120,7 +130,7 @@ export function CustomerProfileModal({
         supabase
           .from("customer_addresses")
           .select(
-            "id, label, full_name, contact_number, destination, address, delivery_notes, is_default",
+            "id, label, full_name, contact_number, destination, address, delivery_notes, region, province, city_municipality, barangay, postal_code, is_default",
           )
           .eq("user_id", session.user.id)
           .order("is_default", { ascending: false })
@@ -174,6 +184,11 @@ export function CustomerProfileModal({
       destination: item.destination,
       address: item.address,
       delivery_notes: item.delivery_notes,
+      region: item.region,
+      province: item.province,
+      city_municipality: item.city_municipality,
+      barangay: item.barangay,
+      postal_code: item.postal_code,
     });
     setMessage("");
     setError("");
@@ -205,14 +220,14 @@ export function CustomerProfileModal({
           .eq("id", editing)
           .eq("user_id", session.user.id)
           .select(
-            "id, label, full_name, contact_number, destination, address, delivery_notes, is_default",
+            "id, label, full_name, contact_number, destination, address, delivery_notes, region, province, city_municipality, barangay, postal_code, is_default",
           )
           .single()
       : await supabase
           .from("customer_addresses")
           .insert(values)
           .select(
-            "id, label, full_name, contact_number, destination, address, delivery_notes, is_default",
+            "id, label, full_name, contact_number, destination, address, delivery_notes, region, province, city_municipality, barangay, postal_code, is_default",
           )
           .single();
     if (result.error) setError(result.error.message);
@@ -509,13 +524,29 @@ export function CustomerProfileModal({
                       />
                     </label>
                     <label className={label}>
-                      Destination / city
+                      Region
+                      <input required value={profile.region} onChange={(e) => update("region", e.target.value)} className={input} placeholder="e.g. Central Visayas" />
+                    </label>
+                    <label className={label}>
+                      Province
+                      <input required value={profile.province} onChange={(e) => update("province", e.target.value)} className={input} />
+                    </label>
+                    <label className={label}>
+                      City / municipality
                       <input
                         required
-                        value={profile.destination}
-                        onChange={(e) => update("destination", e.target.value)}
+                        value={profile.city_municipality || profile.destination}
+                        onChange={(e) => { update("city_municipality", e.target.value); update("destination", e.target.value); }}
                         className={input}
                       />
+                    </label>
+                    <label className={label}>
+                      Barangay
+                      <input required value={profile.barangay} onChange={(e) => update("barangay", e.target.value)} className={input} />
+                    </label>
+                    <label className={label}>
+                      Postal code
+                      <input required inputMode="numeric" value={profile.postal_code} onChange={(e) => update("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} className={input} />
                     </label>
                     <label className="block text-[10px] font-bold uppercase tracking-[.14em] text-[#6F6963] sm:col-span-2">
                       Complete address

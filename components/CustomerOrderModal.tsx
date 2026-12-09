@@ -41,6 +41,16 @@ interface ShippingDetails {
   postal_code: string;
   package_weight_kg: string;
 }
+interface SavedCheckoutAddress extends CustomerProfile {
+  id: string;
+  label: string;
+  is_default: boolean;
+  region: string;
+  province: string;
+  city_municipality: string;
+  barangay: string;
+  postal_code: string;
+}
 
 const emptyProfile: CustomerProfile = {
   full_name: "",
@@ -97,6 +107,8 @@ export function CustomerOrderModal({
   const [shippingFee, setShippingFee] = useState(0);
   const [shippingEstimate, setShippingEstimate] = useState("");
   const [shippingLoading, setShippingLoading] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState<SavedCheckoutAddress[]>([]);
+  const [savedAddressId, setSavedAddressId] = useState("");
 
   const applyWelcomeOfferIfEligible = async (customerId: string) => {
     const { data, error: ordersError } = await supabase
@@ -120,6 +132,8 @@ export function CustomerOrderModal({
     setShippingQuoteReference("");
     setShippingFee(0);
     setShippingEstimate("");
+    setSavedAddressId("");
+    setSavedAddresses([]);
     setQrPaymentModalOpen(false);
     setPaymentAcknowledged(false);
     setReceiptPath("");
@@ -147,16 +161,17 @@ export function CustomerOrderModal({
       setUserId(confirmedSession?.user.id ?? null);
       if (confirmedSession?.user) {
         setEmail(confirmedSession.user.email ?? "");
-        const { data, error: profileError } = await supabase
-          .from("customer_profiles")
-          .select(
-            "full_name, contact_number, destination, address, delivery_notes",
-          )
-          .eq("id", confirmedSession.user.id)
-          .maybeSingle();
+        const [{ data, error: profileError }, { data: addressRows }] = await Promise.all([
+          supabase.from("customer_profiles").select("full_name, contact_number, destination, address, delivery_notes").eq("id", confirmedSession.user.id).maybeSingle(),
+          supabase.from("customer_addresses").select("id, label, full_name, contact_number, destination, address, delivery_notes, region, province, city_municipality, barangay, postal_code, is_default").eq("user_id", confirmedSession.user.id).order("is_default", { ascending: false }).order("updated_at", { ascending: false }),
+        ]);
+        const saved = (addressRows ?? []) as SavedCheckoutAddress[];
+        setSavedAddresses(saved);
+        const defaultAddress = saved.find((item) => item.is_default) ?? saved[0];
+        if (defaultAddress) applySavedAddress(defaultAddress);
         if (!profileError && data) {
-          setProfile({ ...emptyProfile, ...data });
-          setShipping((current) => ({ ...current, city_municipality: data.destination ?? "" }));
+          setProfile((current) => ({ ...current, ...data }));
+          if (!defaultAddress) setShipping((current) => ({ ...current, city_municipality: data.destination ?? "" }));
         }
         if (!savedVoucher) await applyWelcomeOfferIfEligible(confirmedSession.user.id);
       }
@@ -181,6 +196,11 @@ export function CustomerOrderModal({
     setProfile((current) => ({ ...current, [key]: value }));
   const updateShipping = (key: keyof ShippingDetails, value: string) =>
     setShipping((current) => ({ ...current, [key]: value }));
+  const applySavedAddress = (item: SavedCheckoutAddress) => {
+    setSavedAddressId(item.id);
+    setProfile((current) => ({ ...current, full_name: item.full_name, contact_number: item.contact_number, destination: item.city_municipality || item.destination, address: item.address, delivery_notes: item.delivery_notes }));
+    setShipping((current) => ({ ...current, region: item.region, province: item.province, city_municipality: item.city_municipality || item.destination, barangay: item.barangay, postal_code: item.postal_code }));
+  };
   useEffect(() => {
     if (!userId || !profile.address || !shipping.region || !shipping.province || !shipping.city_municipality || !shipping.barangay || !shipping.postal_code) {
       setShippingFee(0);
@@ -572,6 +592,13 @@ export function CustomerOrderModal({
                     </button>
                   </div>
                   <div className="grid gap-4">
+                    <div className="rounded-lg border border-[#DDD7CF] bg-[#F6F3EE] p-3">
+                      <label className={labelClass}>Saved delivery address
+                        {savedAddresses.length > 0 ? <select value={savedAddressId} onChange={(e) => { const selected = savedAddresses.find((item) => item.id === e.target.value); if (selected) applySavedAddress(selected); }} className={inputClass}>
+                          {savedAddresses.map((item) => <option key={item.id} value={item.id}>{item.label} — {item.city_municipality || item.destination}</option>)}
+                        </select> : <p className="mt-2 text-xs text-[#9A9187]">Save an address in your profile first. Shipping is calculated automatically from the selected address.</p>}
+                      </label>
+                    </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className={labelClass}>Full name<input required value={profile.full_name} onChange={(e) => updateProfile("full_name", e.target.value)} className={inputClass} /></label>
                       <label className={labelClass}>Contact number<input required value={profile.contact_number} onChange={(e) => updateProfile("contact_number", e.target.value)} className={inputClass} inputMode="tel" /></label>
