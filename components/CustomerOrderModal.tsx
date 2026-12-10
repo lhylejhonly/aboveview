@@ -593,7 +593,7 @@ export function CustomerOrderModal({
                     </button>
                   </div>
                   <div className="grid gap-4">
-                    <div className="rounded-lg border border-[#DDD7CF] bg-[#F6F3EE] p-3">
+                    <div className="sm:col-span-2 rounded-lg border border-[#DDD7CF] bg-[#F6F3EE] p-3">
                       <label className={labelClass}>Saved delivery address
                         {savedAddresses.length > 0 ? <select value={savedAddressId} onChange={(e) => { const selected = savedAddresses.find((item) => item.id === e.target.value); if (selected) applySavedAddress(selected); }} className={inputClass}>
                           {savedAddresses.map((item) => <option key={item.id} value={item.id}>{item.label} — {item.city_municipality || item.destination}</option>)}
