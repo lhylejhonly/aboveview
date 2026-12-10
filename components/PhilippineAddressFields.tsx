@@ -10,7 +10,7 @@ export interface PhilippineAddressValue {
   barangay: string;
 }
 
-type Props = { value: PhilippineAddressValue; onChange: (value: PhilippineAddressValue) => void; labelClass: string; inputClass: string };
+type Props = { value: PhilippineAddressValue; onChange: (value: PhilippineAddressValue) => void; labelClass: string; inputClass: string; postalCode?: string; onPostalCodeChange?: (value: string) => void };
 
 const load = async (level: string, parent?: string): Promise<Option[]> => {
   const query = new URLSearchParams({ level });
@@ -20,7 +20,7 @@ const load = async (level: string, parent?: string): Promise<Option[]> => {
   return response.json() as Promise<Option[]>;
 };
 
-export function PhilippineAddressFields({ value, onChange, labelClass, inputClass }: Props) {
+export function PhilippineAddressFields({ value, onChange, labelClass, inputClass, postalCode, onPostalCodeChange }: Props) {
   const [regions, setRegions] = useState<Option[]>([]);
   const [provinces, setProvinces] = useState<Option[]>([]);
   const [cities, setCities] = useState<Option[]>([]);
@@ -29,6 +29,7 @@ export function PhilippineAddressFields({ value, onChange, labelClass, inputClas
   const [provinceCode, setProvinceCode] = useState('');
   const [cityCode, setCityCode] = useState('');
   const [loading, setLoading] = useState('');
+  const [postalCodes, setPostalCodes] = useState<Option[]>([]);
 
   useEffect(() => { void load('regions').then(setRegions).catch(() => setLoading('Unable to load regions.')); }, []);
   useEffect(() => {
@@ -56,6 +57,7 @@ export function PhilippineAddressFields({ value, onChange, labelClass, inputClas
     if (!selected) return;
     setCityCode(selected.code);
     void load('barangays', selected.code).then(setBarangays).catch(() => setLoading('Unable to load barangays.'));
+    void load('postal', selected.code).then(setPostalCodes).catch(() => setPostalCodes([]));
   }, [cities, value.city_municipality]);
 
   const select = (label: string, current: string, options: Option[], disabled: boolean, change: (option: Option) => void) => <label className={labelClass}>{label}<select required disabled={disabled} value={current} onChange={(event) => { const option = options.find((item) => item.code === event.target.value); if (option) change(option); }} className={inputClass}><option value="">{disabled ? 'Select previous location first' : `Select ${label.toLowerCase()}`}</option>{options.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>;
@@ -65,6 +67,7 @@ export function PhilippineAddressFields({ value, onChange, labelClass, inputClas
     {select('Province', provinceCode, provinces, !regionCode || !provinces.length, (option) => { setProvinceCode(option.code); setCities([]); setBarangays([]); setCityCode(''); onChange({ ...value, province: option.name, city_municipality: '', barangay: '' }); })}
     {select('City / municipality', cityCode, cities, !regionCode || (!!provinces.length && !provinceCode), (option) => { setCityCode(option.code); setBarangays([]); onChange({ ...value, city_municipality: option.name, barangay: '' }); void load('barangays', option.code).then(setBarangays).catch(() => setLoading('Unable to load barangays.')); })}
     {select('Barangay', value.barangay ? (barangays.find((item) => item.name.toLowerCase() === value.barangay.toLowerCase())?.code ?? '') : '', barangays, !cityCode, (option) => onChange({ ...value, barangay: option.name }))}
+    {postalCode !== undefined && postalCodes.length > 0 && <label className={labelClass}>Postal code<select required value={postalCode} onChange={(event) => onPostalCodeChange?.(event.target.value)} className={inputClass}><option value="">Select postal code</option>{postalCodes.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>}
     {loading && <p className="text-[10px] text-[#B85D3D] sm:col-span-2">{loading}</p>}
   </>;
 }

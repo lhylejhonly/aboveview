@@ -603,8 +603,8 @@ export function CustomerOrderModal({
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className={labelClass}>Full name<input required value={profile.full_name} onChange={(e) => updateProfile("full_name", e.target.value)} className={inputClass} /></label>
                       <label className={labelClass}>Contact number<input required value={profile.contact_number} onChange={(e) => updateProfile("contact_number", e.target.value)} className={inputClass} inputMode="tel" /></label>
-                      <PhilippineAddressFields value={shipping} onChange={(next) => setShipping((current) => ({ ...current, ...next }))} labelClass={labelClass} inputClass={inputClass} />
-                      <label className={labelClass}>Postal code<input required value={shipping.postal_code} onChange={(e) => updateShipping("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} className={inputClass} inputMode="numeric" /></label>
+                      <PhilippineAddressFields value={shipping} onChange={(next) => setShipping((current) => ({ ...current, ...next }))} labelClass={labelClass} inputClass={inputClass} postalCode={shipping.postal_code} onPostalCodeChange={(value) => updateShipping("postal_code", value)} />
+                      <label className={`${labelClass} ${shipping.postal_code ? "hidden" : ""}`}>Postal code<input required value={shipping.postal_code} onChange={(e) => updateShipping("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} className={inputClass} inputMode="numeric" /></label>
                       <label className={`${labelClass} sm:col-span-2`}>Street address<input required value={profile.address} onChange={(e) => updateProfile("address", e.target.value)} className={inputClass} /></label>
                     </div>
                     <label className={`${labelClass} sm:col-span-2`}>

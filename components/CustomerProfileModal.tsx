@@ -525,8 +525,8 @@ export function CustomerProfileModal({
                       />
                     </label>
                     <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
-                      <PhilippineAddressFields value={profile} onChange={(next) => setProfile((current) => ({ ...current, ...next, destination: next.city_municipality }))} labelClass={label} inputClass={input} />
-                      <label className={label}>Postal code<input required inputMode="numeric" value={profile.postal_code} onChange={(e) => update("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} className={input} /></label>
+                      <PhilippineAddressFields value={profile} onChange={(next) => setProfile((current) => ({ ...current, ...next, destination: next.city_municipality }))} labelClass={label} inputClass={input} postalCode={profile.postal_code} onPostalCodeChange={(value) => update("postal_code", value)} />
+                      <label className={`${label} ${profile.postal_code ? "hidden" : ""}`}>Postal code<input required inputMode="numeric" value={profile.postal_code} onChange={(e) => update("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} className={input} /></label>
                     </div>
                     <label className="block text-[10px] font-bold uppercase tracking-[.14em] text-[#6F6963] sm:col-span-2">
                       Complete address
