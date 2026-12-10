@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { formatPrice } from "@/lib/currency";
+import { PhilippineAddressFields } from "@/components/PhilippineAddressFields";
 
 export type CustomerProfileView =
   | "overview"
@@ -523,31 +524,10 @@ export function CustomerProfileModal({
                         className={input}
                       />
                     </label>
-                    <label className={label}>
-                      Region
-                      <input required value={profile.region} onChange={(e) => update("region", e.target.value)} className={input} placeholder="e.g. Central Visayas" />
-                    </label>
-                    <label className={label}>
-                      Province
-                      <input required value={profile.province} onChange={(e) => update("province", e.target.value)} className={input} />
-                    </label>
-                    <label className={label}>
-                      City / municipality
-                      <input
-                        required
-                        value={profile.city_municipality || profile.destination}
-                        onChange={(e) => { update("city_municipality", e.target.value); update("destination", e.target.value); }}
-                        className={input}
-                      />
-                    </label>
-                    <label className={label}>
-                      Barangay
-                      <input required value={profile.barangay} onChange={(e) => update("barangay", e.target.value)} className={input} />
-                    </label>
-                    <label className={label}>
-                      Postal code
-                      <input required inputMode="numeric" value={profile.postal_code} onChange={(e) => update("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} className={input} />
-                    </label>
+                    <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+                      <PhilippineAddressFields value={profile} onChange={(next) => setProfile((current) => ({ ...current, ...next, destination: next.city_municipality }))} labelClass={label} inputClass={input} />
+                      <label className={label}>Postal code<input required inputMode="numeric" value={profile.postal_code} onChange={(e) => update("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} className={input} /></label>
+                    </div>
                     <label className="block text-[10px] font-bold uppercase tracking-[.14em] text-[#6F6963] sm:col-span-2">
                       Complete address
                       <textarea

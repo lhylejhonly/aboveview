@@ -18,6 +18,7 @@ import { Product } from "@/types";
 import { formatPrice } from "@/lib/currency";
 import { supabase } from "@/lib/supabase";
 import { getProductSizeStock } from "@/lib/inventory";
+import { PhilippineAddressFields } from "@/components/PhilippineAddressFields";
 
 interface CustomerOrderModalProps {
   product: Product | null;
@@ -602,10 +603,7 @@ export function CustomerOrderModal({
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className={labelClass}>Full name<input required value={profile.full_name} onChange={(e) => updateProfile("full_name", e.target.value)} className={inputClass} /></label>
                       <label className={labelClass}>Contact number<input required value={profile.contact_number} onChange={(e) => updateProfile("contact_number", e.target.value)} className={inputClass} inputMode="tel" /></label>
-                      <label className={labelClass}>Region<input required value={shipping.region} onChange={(e) => updateShipping("region", e.target.value)} className={inputClass} placeholder="e.g. Central Visayas" /></label>
-                      <label className={labelClass}>Province<input required value={shipping.province} onChange={(e) => updateShipping("province", e.target.value)} className={inputClass} /></label>
-                      <label className={labelClass}>City / municipality<input required value={shipping.city_municipality} onChange={(e) => updateShipping("city_municipality", e.target.value)} className={inputClass} /></label>
-                      <label className={labelClass}>Barangay<input required value={shipping.barangay} onChange={(e) => updateShipping("barangay", e.target.value)} className={inputClass} /></label>
+                      <PhilippineAddressFields value={shipping} onChange={(next) => setShipping((current) => ({ ...current, ...next }))} labelClass={labelClass} inputClass={inputClass} />
                       <label className={labelClass}>Postal code<input required value={shipping.postal_code} onChange={(e) => updateShipping("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} className={inputClass} inputMode="numeric" /></label>
                       <label className={`${labelClass} sm:col-span-2`}>Street address<input required value={profile.address} onChange={(e) => updateProfile("address", e.target.value)} className={inputClass} /></label>
                     </div>
