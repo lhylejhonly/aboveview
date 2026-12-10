@@ -46,6 +46,7 @@ type Order = {
   package_weight_kg?: number;
   cod_amount?: number;
   shipping_fee?: number;
+  shipping_fee_pending?: boolean;
   shipment?: {
     id: string;
     tracking_number?: string | null;
@@ -563,7 +564,7 @@ function OrderDetails({
               label="Total"
               value={formatPrice(orderTotal)}
             />
-            <Detail label="Shipping fee" value={Number(order.shipping_fee ?? 0) === 0 ? "FREE" : formatPrice(Number(order.shipping_fee))} />
+            <Detail label="Shipping fee" value={order.shipping_fee_pending ? "To be confirmed" : Number(order.shipping_fee ?? 0) === 0 ? "FREE" : formatPrice(Number(order.shipping_fee))} />
             <Detail label="Status" value={order.status} />
             <Detail
               label="Payment status"

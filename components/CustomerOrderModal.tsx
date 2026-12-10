@@ -106,6 +106,7 @@ export function CustomerOrderModal({
   const [orderConfirmationOpen, setOrderConfirmationOpen] = useState(false);
   const [shippingQuoteReference, setShippingQuoteReference] = useState("");
   const [shippingFee, setShippingFee] = useState(0);
+  const [shippingFeePending, setShippingFeePending] = useState(false);
   const [shippingEstimate, setShippingEstimate] = useState("");
   const [shippingLoading, setShippingLoading] = useState(false);
   const [savedAddresses, setSavedAddresses] = useState<SavedCheckoutAddress[]>([]);
@@ -132,6 +133,7 @@ export function CustomerOrderModal({
     setShipping(emptyShipping);
     setShippingQuoteReference("");
     setShippingFee(0);
+    setShippingFeePending(false);
     setShippingEstimate("");
     setSavedAddressId("");
     setSavedAddresses([]);
@@ -205,6 +207,7 @@ export function CustomerOrderModal({
   useEffect(() => {
     if (!userId || !profile.address || !shipping.region || !shipping.province || !shipping.city_municipality || !shipping.barangay || !shipping.postal_code) {
       setShippingFee(0);
+      setShippingFeePending(false);
       setShippingQuoteReference("");
       return;
     }
@@ -214,9 +217,10 @@ export function CustomerOrderModal({
       method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal,
       body: JSON.stringify({ address: { ...shipping, address: profile.address } }),
     }).then(async (response) => {
-      const data = await response.json() as { amount?: number; quoteReference?: string; estimatedMinDays?: number; estimatedMaxDays?: number };
+      const data = await response.json() as { amount?: number; quoteReference?: string; estimatedMinDays?: number; estimatedMaxDays?: number; shippingFeePending?: boolean };
       if (!response.ok || !data.quoteReference) throw new Error();
       setShippingFee(Number(data.amount));
+      setShippingFeePending(Boolean(data.shippingFeePending));
       setShippingQuoteReference(data.quoteReference);
       setShippingEstimate(`${data.estimatedMinDays}-${data.estimatedMaxDays} business days`);
     }).catch(() => {
@@ -338,6 +342,7 @@ export function CustomerOrderModal({
         package_weight_kg: Number(shipping.package_weight_kg),
         cod_amount: 0,
         shipping_fee: shippingFee,
+        shipping_fee_pending: shippingFeePending,
         shipping_provider: "manual",
         shipping_quote_reference: shippingQuoteReference,
         estimated_min_days: Number(shippingEstimate.split("-")[0]) || null,
@@ -373,6 +378,7 @@ export function CustomerOrderModal({
             quantity,
             total: formatPrice(total),
             paymentMethod,
+            shippingFeePending,
           }),
         });
       } catch {
@@ -426,7 +432,7 @@ export function CustomerOrderModal({
           </div>
           <div className="overflow-y-auto">
             {submittedOrder ? (
-              <SuccessState orderNumber={submittedOrder} onClose={onClose} />
+              <SuccessState orderNumber={submittedOrder} shippingFeePending={shippingFeePending} onClose={onClose} />
             ) : authLoading ? (
               <div className="px-5 py-20 text-center text-sm text-[#6F6963]">
                 Loading your account...
@@ -548,8 +554,9 @@ export function CustomerOrderModal({
                     </div>
                   </div>
                   <div className="mt-4 space-y-2 text-xs">
-                    <div className="flex items-center justify-between text-[#6F6963]"><span>Shipping fee</span><span className="font-semibold text-[#2D2926]">{shippingLoading ? "Calculating..." : shippingQuoteReference ? formatPrice(shippingFee) : "—"}</span></div>
-                    {shippingEstimate && <p className="text-[10px] leading-4 text-[#8E8B82]">Estimated delivery: {shippingEstimate}</p>}
+                    <div className="flex items-center justify-between text-[#6F6963]"><span>Shipping fee</span><span className="font-semibold text-[#2D2926]">{shippingLoading ? "Checking..." : shippingFeePending ? "To be confirmed" : shippingQuoteReference ? formatPrice(shippingFee) : "—"}</span></div>
+                    {shippingFeePending && <p className="rounded-md border border-[#E7D7B7] bg-[#FFF8EA] p-2 text-[10px] leading-4 text-[#80683D]">We will contact you to confirm the shipping fee before delivery.</p>}
+                    {!shippingFeePending && shippingEstimate && <p className="text-[10px] leading-4 text-[#8E8B82]">Estimated delivery: {shippingEstimate}</p>}
                   </div>
                   <div className="mt-5 border-t border-[#E5DFD7] pt-5">
                     <label className={labelClass}>
@@ -820,9 +827,11 @@ export function CustomerOrderModal({
 
 function SuccessState({
   orderNumber,
+  shippingFeePending,
   onClose,
 }: {
   orderNumber: string;
+  shippingFeePending: boolean;
   onClose: () => void;
 }) {
   return (
@@ -838,8 +847,10 @@ function SuccessState({
         <strong className="text-[#2D2926]">{orderNumber}</strong>.
       </p>
       <div className="mx-auto mt-6 max-w-md rounded-xl border border-[#D9E3D2] bg-[#F1F6EE] p-4 text-left text-sm leading-6 text-[#52634A]">
-        <strong>Next step:</strong> We will review your order and notify you
-        after the payment verification is complete.
+        <strong>Next step:</strong>{" "}
+        {shippingFeePending
+          ? "Thank you! We will contact you to confirm the shipping fee."
+          : "We will review your order and notify you after the payment verification is complete."}
       </div>
       <button
         onClick={onClose}
