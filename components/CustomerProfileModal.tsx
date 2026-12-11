@@ -260,15 +260,25 @@ export function CustomerProfileModal({
   };
   const remove = async (id: string) => {
     if (!window.confirm("Delete this saved address?")) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setError("Your session has expired. Please sign in again.");
+      return;
+    }
     const { error: deleteError } = await supabase
       .from("customer_addresses")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .eq("user_id", user.id);
     if (deleteError) setError(deleteError.message);
     else {
-      setAddresses((current) => current.filter((item) => item.id !== id));
+      const remaining = addresses.filter((item) => item.id !== id);
+      setAddresses(remaining);
       setMessage("Address deleted.");
       if (editing === id) reset();
+      if (remaining.length === 0) {
+        await supabase.from("customer_profiles").update({ destination: "", address: "" }).eq("id", user.id);
+      }
     }
   };
   const input =

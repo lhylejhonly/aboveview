@@ -172,10 +172,15 @@ export function CustomerOrderModal({
         const saved = (addressRows ?? []) as SavedCheckoutAddress[];
         setSavedAddresses(saved);
         const defaultAddress = saved.find((item) => item.is_default) ?? saved[0];
-        if (defaultAddress) applySavedAddress(defaultAddress);
         if (!profileError && data) {
           setProfile((current) => ({ ...current, ...data }));
-          if (!defaultAddress) setShipping((current) => ({ ...current, city_municipality: data.destination ?? "" }));
+        }
+        if (defaultAddress) {
+          applySavedAddress(defaultAddress);
+        } else {
+          setSavedAddressId("");
+          setProfile((current) => ({ ...current, destination: "", address: "" }));
+          setShipping(emptyShipping);
         }
         if (!savedVoucher) {
           const offerResponse = await fetch('/api/vouchers/validate', { cache: 'no-store' });
