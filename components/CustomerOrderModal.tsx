@@ -298,7 +298,8 @@ export function CustomerOrderModal({
     event.preventDefault();
     if (!userId) return;
     if (!shippingQuoteReference) {
-      setError('Enter a complete eligible delivery address so we can calculate shipping.');
+      setError('Please fill in your complete delivery address before placing your order.');
+      document.getElementById('delivery-details')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     if (!paymentAcknowledged) {
@@ -617,7 +618,7 @@ export function CustomerOrderModal({
                         </select> : <p className="mt-2 text-xs text-[#9A9187]">Save an address in your profile first. Shipping is calculated automatically from the selected address.</p>}
                       </label>
                     </div>
-                    <div className="hidden grid gap-4 sm:grid-cols-2">
+                    <div className={`${savedAddresses.length === 0 ? "grid" : "hidden"} gap-4 sm:grid-cols-2`}>
                       <label className={labelClass}>Full name<input required value={profile.full_name} onChange={(e) => updateProfile("full_name", e.target.value)} className={inputClass} /></label>
                       <label className={labelClass}>Contact number<input required value={profile.contact_number} onChange={(e) => updateProfile("contact_number", e.target.value)} className={inputClass} inputMode="tel" /></label>
                       <PhilippineAddressFields value={shipping} onChange={(next) => setShipping((current) => ({ ...current, ...next }))} labelClass={labelClass} inputClass={inputClass} />
