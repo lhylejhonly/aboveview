@@ -165,11 +165,16 @@ export function CustomerOrderModal({
       setUserId(confirmedSession?.user.id ?? null);
       if (confirmedSession?.user) {
         setEmail(confirmedSession.user.email ?? "");
-        const [{ data, error: profileError }, { data: addressRows }] = await Promise.all([
+        const [{ data, error: profileError }, { data: addressRows, error: addressesError }] = await Promise.all([
           supabase.from("customer_profiles").select("full_name, contact_number, destination, address, delivery_notes").eq("id", confirmedSession.user.id).maybeSingle(),
           supabase.from("customer_addresses").select("id, label, full_name, contact_number, destination, address, delivery_notes, region, province, city_municipality, barangay, postal_code, is_default").eq("user_id", confirmedSession.user.id).order("is_default", { ascending: false }).order("updated_at", { ascending: false }),
         ]);
         const saved = (addressRows ?? []) as SavedCheckoutAddress[];
+        if (!addressesError && saved.length === 0) {
+          onClose();
+          onOpenProfile();
+          return;
+        }
         setSavedAddresses(saved);
         const defaultAddress = saved.find((item) => item.is_default) ?? saved[0];
         if (!profileError && data) {
@@ -618,7 +623,7 @@ export function CustomerOrderModal({
                         </select> : <p className="mt-2 text-xs text-[#9A9187]">Save an address in your profile first. Shipping is calculated automatically from the selected address.</p>}
                       </label>
                     </div>
-                    <div className={`${savedAddresses.length === 0 ? "grid" : "hidden"} gap-4 sm:grid-cols-2`}>
+                    <div className="hidden grid gap-4 sm:grid-cols-2">
                       <label className={labelClass}>Full name<input required value={profile.full_name} onChange={(e) => updateProfile("full_name", e.target.value)} className={inputClass} /></label>
                       <label className={labelClass}>Contact number<input required value={profile.contact_number} onChange={(e) => updateProfile("contact_number", e.target.value)} className={inputClass} inputMode="tel" /></label>
                       <PhilippineAddressFields value={shipping} onChange={(next) => setShipping((current) => ({ ...current, ...next }))} labelClass={labelClass} inputClass={inputClass} />
