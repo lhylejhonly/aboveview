@@ -25,7 +25,6 @@ import { CustomerProfileModal } from '@/components/CustomerProfileModal';
 import { AddedToCartModal } from '@/components/AddedToCartModal';
 import { WelcomeOfferModal } from '@/components/WelcomeOfferModal';
 import { MemberWelcomeModal } from '@/components/MemberWelcomeModal';
-import { PromoMarquee } from '@/components/PromoMarquee';
 import { MarketingAd } from '@/components/MarketingAd';
 import { useAdmin } from '@/context/AdminContext';
 import { TicketPercent, X } from 'lucide-react';
@@ -231,7 +230,6 @@ export default function AppClient({ collectionsOnly = false }: { collectionsOnly
       <TopProgressBar isLoading={loading} />
       {collectionsOnly && <StoreHeader onOpenLogin={() => setCustomerLoginOpen(true)} onOpenProfile={() => router.push('/profile')} onOpenCart={() => setCartOpen(true)} cartCount={cartItems.reduce((sum, item) => sum + item.quantity, 0)} />}
       {collectionsOnly && <div className="border-b border-[#3B352F] bg-[#1F1D1B] px-4 py-2.5 text-center text-[9px] font-bold uppercase tracking-[.22em] text-[#D4B483]">Free shipping on orders ₱2,500 and above</div>}
-      {!collectionsOnly && WELCOME_OFFER_ENABLED && <PromoMarquee />}
 
       {toastMessage && (
         <motion.div initial={{ opacity: 0, y: 12, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#C2B280]/40 bg-[#1F1D1B] px-4 py-2.5 text-xs font-sans font-semibold tracking-wider text-[#F7F5F0] shadow-2xl">
