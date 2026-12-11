@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Sparkles, TicketPercent } from 'lucide-react';
 import { motion } from 'motion/react';
+import { WELCOME_OFFER_ENABLED } from '@/lib/welcome-offer';
 
 export function MarketingAd({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -35,7 +36,7 @@ export function MarketingAd({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
           </motion.div>
           <p className="mt-3 font-cormorant text-[1.8rem] italic leading-none text-[#2D2926] sm:mt-3 sm:text-3xl">A considered first step.</p>
           <p className="mt-3 max-w-sm text-[13px] leading-5 text-[#6F6963] sm:mt-3">Discover everyday streetwear made with considered details and silhouettes designed to move with you.</p>
-          {!isLoggedIn && <motion.div animate={{ y: [0, -3, 0] }} transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }} className="relative mt-4 overflow-hidden rounded-xl border border-[#D8C6A7] bg-[#FFF8EC] p-3 shadow-[0_10px_24px_rgba(140,107,81,.08)] sm:mt-4 sm:p-3.5">
+          {WELCOME_OFFER_ENABLED && !isLoggedIn && <motion.div animate={{ y: [0, -3, 0] }} transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }} className="relative mt-4 overflow-hidden rounded-xl border border-[#D8C6A7] bg-[#FFF8EC] p-3 shadow-[0_10px_24px_rgba(140,107,81,.08)] sm:mt-4 sm:p-3.5">
             <motion.div animate={{ x: ['-120%', '160%'] }} transition={{ duration: 3.2, repeat: Infinity, repeatDelay: 2, ease: 'easeInOut' }} className="pointer-events-none absolute inset-y-0 w-16 -skew-x-12 bg-white/35 blur-md" />
             <div className="relative flex items-center gap-2 text-[#8C806D]"><Sparkles className="h-4 w-4 text-[#B79A69]" /><p className="text-[10px] font-bold uppercase tracking-[.2em]">First purchase privilege</p></div>
             <p className="relative mt-2 font-cormorant text-[1.8rem] font-semibold leading-none text-[#2D2926] sm:text-2xl">5% off your first order</p>
@@ -55,7 +56,7 @@ export function MarketingAd({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
           </button>
           {mobileOpen && <div className="border-t border-[#D6CFC7] px-5 pb-6 pt-5">
             <p className="max-w-sm text-sm leading-6 text-[#6F6963]">Discover everyday streetwear made with considered details and silhouettes designed to move with you.</p>
-            {!isLoggedIn && <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="relative mt-5 overflow-hidden rounded-xl border border-[#D8C6A7] bg-[#FFF8EC] p-3.5 shadow-[0_10px_24px_rgba(140,107,81,.08)]">
+            {WELCOME_OFFER_ENABLED && !isLoggedIn && <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="relative mt-5 overflow-hidden rounded-xl border border-[#D8C6A7] bg-[#FFF8EC] p-3.5 shadow-[0_10px_24px_rgba(140,107,81,.08)]">
               <div className="relative flex items-center gap-2 text-[#8C806D]"><Sparkles className="h-4 w-4 text-[#B79A69]" /><p className="text-[10px] font-bold uppercase tracking-[.2em]">First purchase privilege</p></div>
               <p className="relative mt-2 font-cormorant text-[2rem] font-semibold leading-none text-[#2D2926]">5% off your first order</p>
               <p className="relative mt-2 text-[10px] font-bold uppercase tracking-[.15em] text-[#6F5735]">Use code <span className="rounded-full bg-[#F7F0E2] px-2 py-1 font-mono tracking-wider">WELCOME5</span></p>

@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { Check, Play, Power, Save, Send } from 'lucide-react';
 
 type SettingsState = { storeName: string; storeEmail: string; storeDescription: string; adminEmail: string; timezone: string; currency: string; lowStockThreshold: number; maintenanceMode: boolean };
-type VoucherState = { code: string; discountPercent: number; isActive: boolean; startsAt: string; expiresAt: string; usageLimit: number | null; usedCount: number };
+type VoucherState = { code: string; discountPercent: number; isActive: boolean; welcomeOfferEnabled: boolean; startsAt: string; expiresAt: string; usageLimit: number | null; usedCount: number };
 const defaults: SettingsState = { storeName: 'Above Viewing', storeEmail: '', storeDescription: '', adminEmail: '', timezone: 'Asia/Manila', currency: 'PHP', lowStockThreshold: 5, maintenanceMode: false };
-const defaultVoucher: VoucherState = { code: '10.10', discountPercent: 10, isActive: true, startsAt: '', expiresAt: '', usageLimit: null, usedCount: 0 };
+const defaultVoucher: VoucherState = { code: '10.10', discountPercent: 10, isActive: true, welcomeOfferEnabled: false, startsAt: '', expiresAt: '', usageLimit: null, usedCount: 0 };
 
 function toDateTimeLocal(value?: string | null) {
   if (!value) return '';
@@ -52,9 +52,9 @@ export function AdminSettings({ mode = 'all' }: { mode?: 'all' | 'settings' | 'v
     }
     void fetch('/api/admin/vouchers', { cache: 'no-store' })
       .then(async response => {
-        const data = await response.json() as { voucher?: { code: string; discount_percent: number; is_active: boolean; starts_at?: string | null; expires_at?: string | null; usage_limit?: number | null; used_count?: number } };
+        const data = await response.json() as { voucher?: { code: string; discount_percent: number; is_active: boolean; welcome_offer_enabled?: boolean; starts_at?: string | null; expires_at?: string | null; usage_limit?: number | null; used_count?: number } };
         if (!response.ok) throw new Error('Unable to load voucher settings.');
-        if (data.voucher) setVoucher({ code: data.voucher.code, discountPercent: Number(data.voucher.discount_percent), isActive: data.voucher.is_active, startsAt: toDateTimeLocal(data.voucher.starts_at), expiresAt: toDateTimeLocal(data.voucher.expires_at), usageLimit: data.voucher.usage_limit ?? null, usedCount: Number(data.voucher.used_count ?? 0) });
+        if (data.voucher) setVoucher({ code: data.voucher.code, discountPercent: Number(data.voucher.discount_percent), isActive: data.voucher.is_active, welcomeOfferEnabled: Boolean(data.voucher.welcome_offer_enabled), startsAt: toDateTimeLocal(data.voucher.starts_at), expiresAt: toDateTimeLocal(data.voucher.expires_at), usageLimit: data.voucher.usage_limit ?? null, usedCount: Number(data.voucher.used_count ?? 0) });
       })
       .catch(error => setVoucherError(error instanceof Error ? error.message : 'Unable to load voucher settings.'))
       .finally(() => setVoucherLoading(false));
@@ -66,10 +66,10 @@ export function AdminSettings({ mode = 'all' }: { mode?: 'all' | 'settings' | 'v
   const persistVoucher = async (nextVoucher: VoucherState) => {
     setVoucherSaving(true); setVoucherError('');
     try {
-      const response = await fetch('/api/admin/vouchers', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: nextVoucher.code, discountPercent: nextVoucher.discountPercent, isActive: nextVoucher.isActive, startsAt: nextVoucher.startsAt ? new Date(nextVoucher.startsAt).toISOString() : null, expiresAt: nextVoucher.expiresAt ? new Date(nextVoucher.expiresAt).toISOString() : null, usageLimit: nextVoucher.usageLimit }) });
-      const data = await response.json() as { voucher?: { code: string; discount_percent: number; is_active: boolean; starts_at?: string | null; expires_at?: string | null; usage_limit?: number | null; used_count?: number }; notification?: { sent: boolean; recipientCount: number; error?: string }; error?: string };
+      const response = await fetch('/api/admin/vouchers', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: nextVoucher.code, discountPercent: nextVoucher.discountPercent, isActive: nextVoucher.isActive, welcomeOfferEnabled: nextVoucher.welcomeOfferEnabled, startsAt: nextVoucher.startsAt ? new Date(nextVoucher.startsAt).toISOString() : null, expiresAt: nextVoucher.expiresAt ? new Date(nextVoucher.expiresAt).toISOString() : null, usageLimit: nextVoucher.usageLimit }) });
+      const data = await response.json() as { voucher?: { code: string; discount_percent: number; is_active: boolean; welcome_offer_enabled?: boolean; starts_at?: string | null; expires_at?: string | null; usage_limit?: number | null; used_count?: number }; notification?: { sent: boolean; recipientCount: number; error?: string }; error?: string };
       if (!response.ok || !data.voucher) throw new Error(data.error ?? 'Unable to save voucher settings.');
-      setVoucher({ code: data.voucher.code, discountPercent: Number(data.voucher.discount_percent), isActive: data.voucher.is_active, startsAt: toDateTimeLocal(data.voucher.starts_at), expiresAt: toDateTimeLocal(data.voucher.expires_at), usageLimit: data.voucher.usage_limit ?? null, usedCount: Number(data.voucher.used_count ?? 0) });
+      setVoucher({ code: data.voucher.code, discountPercent: Number(data.voucher.discount_percent), isActive: data.voucher.is_active, welcomeOfferEnabled: Boolean(data.voucher.welcome_offer_enabled), startsAt: toDateTimeLocal(data.voucher.starts_at), expiresAt: toDateTimeLocal(data.voucher.expires_at), usageLimit: data.voucher.usage_limit ?? null, usedCount: Number(data.voucher.used_count ?? 0) });
       setVoucherNotification(data.notification ? data.notification.sent ? `Promo email sent to ${data.notification.recipientCount} registered users.` : (data.notification.error ?? 'Promo activated, but the email notification was not sent.') : '');
       setVoucherSaved(true); window.setTimeout(() => setVoucherSaved(false), 2200);
     } catch (error) { setVoucherError(error instanceof Error ? error.message : 'Unable to save voucher settings.'); }

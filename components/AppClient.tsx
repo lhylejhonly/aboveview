@@ -30,6 +30,7 @@ import { MarketingAd } from '@/components/MarketingAd';
 import { useAdmin } from '@/context/AdminContext';
 import { TicketPercent, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { WELCOME_OFFER_ENABLED } from '@/lib/welcome-offer';
 
 export default function AppClient({ collectionsOnly = false }: { collectionsOnly?: boolean }) {
   const { isAdmin, products: adminProducts, categories, loading, error, refresh } = useAdmin();
@@ -87,7 +88,7 @@ export default function AppClient({ collectionsOnly = false }: { collectionsOnly
       if (event === 'SIGNED_IN' && session?.user.email) {
         void (async () => {
           const { count, error } = await supabase.from('orders').select('id', { count: 'exact', head: true }).eq('user_id', session.user.id).ilike('voucher_code', 'WELCOME5').neq('status', 'cancelled');
-          if (!error && (count ?? 0) === 0) setMemberWelcomeEmail(session.user.email ?? null);
+          if (WELCOME_OFFER_ENABLED && !error && (count ?? 0) === 0) setMemberWelcomeEmail(session.user.email ?? null);
         })();
       }
     });
@@ -230,7 +231,7 @@ export default function AppClient({ collectionsOnly = false }: { collectionsOnly
       <TopProgressBar isLoading={loading} />
       {collectionsOnly && <StoreHeader onOpenLogin={() => setCustomerLoginOpen(true)} onOpenProfile={() => router.push('/profile')} onOpenCart={() => setCartOpen(true)} cartCount={cartItems.reduce((sum, item) => sum + item.quantity, 0)} />}
       {collectionsOnly && <div className="border-b border-[#3B352F] bg-[#1F1D1B] px-4 py-2.5 text-center text-[9px] font-bold uppercase tracking-[.22em] text-[#D4B483]">Free shipping on orders ₱2,500 and above</div>}
-      {!collectionsOnly && <PromoMarquee />}
+      {!collectionsOnly && WELCOME_OFFER_ENABLED && <PromoMarquee />}
 
       {toastMessage && (
         <motion.div initial={{ opacity: 0, y: 12, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#C2B280]/40 bg-[#1F1D1B] px-4 py-2.5 text-xs font-sans font-semibold tracking-wider text-[#F7F5F0] shadow-2xl">
@@ -239,7 +240,7 @@ export default function AppClient({ collectionsOnly = false }: { collectionsOnly
         </motion.div>
       )}
 
-      {memberWelcomeEmail && <MemberWelcomeModal email={memberWelcomeEmail} onClose={() => setMemberWelcomeEmail(null)} />}
+      {WELCOME_OFFER_ENABLED && memberWelcomeEmail && <MemberWelcomeModal email={memberWelcomeEmail} onClose={() => setMemberWelcomeEmail(null)} />}
 
       {customBannerUrl && (
         <div className="relative w-full h-32 sm:h-44 md:h-52 bg-[#1F1D1B] overflow-hidden border-b border-[#E2DDD5] group">
@@ -387,7 +388,7 @@ export default function AppClient({ collectionsOnly = false }: { collectionsOnly
       <StoreInfoModal topic={storeInfoTopic} onClose={() => setStoreInfoTopic(null)} />
       {customerLoginOpen && <CustomerLoginModal onClose={() => setCustomerLoginOpen(false)} />}
       {customerProfileOpen && <CustomerProfileModal onClose={() => setCustomerProfileOpen(false)} />}
-      {welcomeOfferOpen && <WelcomeOfferModal onClose={closeWelcomeOffer} onOpenLogin={() => { closeWelcomeOffer(); setCustomerLoginOpen(true); }} />}
+      {WELCOME_OFFER_ENABLED && welcomeOfferOpen && <WelcomeOfferModal onClose={closeWelcomeOffer} onOpenLogin={() => { closeWelcomeOffer(); setCustomerLoginOpen(true); }} />}
 
 
       <BackToTop />

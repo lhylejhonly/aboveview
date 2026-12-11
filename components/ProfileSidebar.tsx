@@ -10,6 +10,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { WELCOME_OFFER_ENABLED } from '@/lib/welcome-offer';
 
 const items = [
   { href: '/profile', label: 'My Account', icon: UserRound },
@@ -39,7 +40,7 @@ export function ProfileSidebar() {
             supabase.from('orders').select('id', { count: 'exact', head: true }).eq('user_id', session.user.id).neq('status', 'cancelled').ilike('voucher_code', 'WELCOME5'),
           ]);
           if (!cancelled) setPurchaseCount(!orderError ? orderCount ?? 0 : 0);
-          hasWelcomeVoucher = !welcomeError && (welcomeCount ?? 0) === 0;
+          hasWelcomeVoucher = WELCOME_OFFER_ENABLED && !welcomeError && (welcomeCount ?? 0) === 0;
         }
         if (!cancelled) setActiveVoucherCount((voucherData.voucher ? 1 : 0) + (hasWelcomeVoucher ? 1 : 0));
       } catch {

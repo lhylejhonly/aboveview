@@ -23,6 +23,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { formatPrice } from "@/lib/currency";
 import { PhilippineAddressFields } from "@/components/PhilippineAddressFields";
+import { WELCOME_OFFER_ENABLED } from "@/lib/welcome-offer";
 
 export type CustomerProfileView =
   | "overview"
@@ -173,7 +174,7 @@ export function CustomerProfileModal({
   };
   // WELCOME5 is a first-order voucher. Keep the profile UI in sync with the
   // database trigger, which considers cancelled orders reusable.
-  const welcomeVoucherAvailable = !orders.some(
+  const welcomeVoucherAvailable = WELCOME_OFFER_ENABLED && !orders.some(
     (order) => order.status !== "cancelled",
   );
   const edit = (item: SavedAddress) => {

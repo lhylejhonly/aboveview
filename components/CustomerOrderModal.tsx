@@ -19,6 +19,7 @@ import { formatPrice } from "@/lib/currency";
 import { supabase } from "@/lib/supabase";
 import { getProductSizeStock } from "@/lib/inventory";
 import { PhilippineAddressFields } from "@/components/PhilippineAddressFields";
+import { WELCOME_OFFER_ENABLED } from "@/lib/welcome-offer";
 
 interface CustomerOrderModalProps {
   product: Product | null;
@@ -176,7 +177,11 @@ export function CustomerOrderModal({
           setProfile((current) => ({ ...current, ...data }));
           if (!defaultAddress) setShipping((current) => ({ ...current, city_municipality: data.destination ?? "" }));
         }
-        if (!savedVoucher) await applyWelcomeOfferIfEligible(confirmedSession.user.id);
+        if (!savedVoucher) {
+          const offerResponse = await fetch('/api/vouchers/validate', { cache: 'no-store' });
+          const offerData = await offerResponse.json() as { welcomeOfferEnabled?: boolean };
+          if (offerData.welcomeOfferEnabled) await applyWelcomeOfferIfEligible(confirmedSession.user.id);
+        }
       }
       setAuthLoading(false);
     };

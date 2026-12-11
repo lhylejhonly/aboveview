@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
+import { WELCOME_OFFER_ENABLED } from '@/lib/welcome-offer';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,6 +14,8 @@ export async function POST(request: NextRequest) {
       if (!accessToken) return NextResponse.json({ error: 'Please sign in to use the new customer voucher.' }, { status: 401 });
 
       const admin = getSupabaseAdmin();
+      const { data: welcomeSetting } = await admin.from('vouchers').select('welcome_offer_enabled').eq('id', 'current').maybeSingle();
+      if (!welcomeSetting?.welcome_offer_enabled) return NextResponse.json({ error: 'This voucher is temporarily unavailable.' }, { status: 400 });
       const { data: { user }, error: userError } = await admin.auth.getUser(accessToken);
       if (userError || !user || !user.email_confirmed_at) {
         return NextResponse.json({ error: 'Please confirm your account before using this voucher.' }, { status: 401 });
@@ -32,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     const { data: voucher, error } = await getSupabaseAdmin()
       .from('vouchers')
-      .select('code, discount_percent, starts_at, expires_at, usage_limit, used_count')
+      .select('code, discount_percent, starts_at, expires_at, usage_limit, used_count, welcome_offer_enabled')
       .eq('id', 'current')
       .eq('code', normalizedCode)
       .eq('is_active', true)
@@ -52,18 +55,18 @@ export async function GET() {
   try {
     const { data: voucher, error } = await getSupabaseAdmin()
       .from('vouchers')
-      .select('code, discount_percent, starts_at, expires_at, usage_limit, used_count')
+      .select('code, discount_percent, starts_at, expires_at, usage_limit, used_count, welcome_offer_enabled')
       .eq('id', 'current')
       .eq('is_active', true)
       .maybeSingle();
     if (error) throw error;
     if (!voucher || (voucher.starts_at && new Date(voucher.starts_at).getTime() > Date.now()) || (voucher.expires_at && new Date(voucher.expires_at).getTime() < Date.now()) || (voucher.usage_limit !== null && Number(voucher.used_count) >= Number(voucher.usage_limit))) {
-      return NextResponse.json({ voucher: null });
+      return NextResponse.json({ voucher: null, welcomeOfferEnabled: Boolean(voucher?.welcome_offer_enabled) });
     }
-    if (voucher.code.trim().toUpperCase() === 'WELCOME5') {
-      return NextResponse.json({ voucher: null });
+    if (!voucher.welcome_offer_enabled && voucher.code.trim().toUpperCase() === 'WELCOME5') {
+      return NextResponse.json({ voucher: null, welcomeOfferEnabled: Boolean(voucher.welcome_offer_enabled) });
     }
-    return NextResponse.json({ voucher: { code: voucher.code, discountPercent: Number(voucher.discount_percent), remainingUses: voucher.usage_limit === null ? null : Math.max(0, Number(voucher.usage_limit) - Number(voucher.used_count)) } });
+    return NextResponse.json({ voucher: { code: voucher.code, discountPercent: Number(voucher.discount_percent), remainingUses: voucher.usage_limit === null ? null : Math.max(0, Number(voucher.usage_limit) - Number(voucher.used_count)) }, welcomeOfferEnabled: Boolean(voucher.welcome_offer_enabled) });
   } catch (error) {
     console.error('Active voucher lookup error', error);
     return NextResponse.json({ voucher: null });
