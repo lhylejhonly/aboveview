@@ -112,6 +112,7 @@ export function CustomerOrderModal({
   const [shippingLoading, setShippingLoading] = useState(false);
   const [savedAddresses, setSavedAddresses] = useState<SavedCheckoutAddress[]>([]);
   const [savedAddressId, setSavedAddressId] = useState("");
+  const [addressRequiredOpen, setAddressRequiredOpen] = useState(false);
 
   const applyWelcomeOfferIfEligible = async (customerId: string) => {
     const { data, error: ordersError } = await supabase
@@ -302,8 +303,7 @@ export function CustomerOrderModal({
     }
     if (!shippingQuoteReference) {
       if (savedAddresses.length === 0) {
-        onClose();
-        window.setTimeout(onOpenProfile, 0);
+        setAddressRequiredOpen(true);
         return;
       }
       setError('Please fill in your complete delivery address before placing your order.');
@@ -835,6 +835,32 @@ export function CustomerOrderModal({
                     Place order
                   </button>
                 </div>
+              </motion.div>
+            </motion.div>
+          )}
+          {addressRequiredOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[90] flex items-center justify-center bg-[#171513]/55 p-5 backdrop-blur-sm"
+              onClick={() => setAddressRequiredOpen(false)}
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.96 }}
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="address-required-title"
+                className="w-full max-w-md rounded-2xl border border-[#D6CFC7] bg-[#FCFBF9] p-6 text-[#2D2926] shadow-2xl sm:p-8"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <button type="button" onClick={() => setAddressRequiredOpen(false)} className="float-right rounded-full p-1 text-[#8E8B82] hover:bg-[#EEEAE4]" aria-label="Close"><X className="h-5 w-5" /></button>
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF1ED] text-[#B85D3D]"><MapPin className="h-5 w-5" /></div>
+                <h3 id="address-required-title" className="mt-5 text-center text-lg font-bold uppercase tracking-[.1em]">Delivery address required</h3>
+                <p className="mt-3 text-center text-sm leading-6 text-[#6F6963]">You need to add your delivery address before placing this order.</p>
+                <button type="button" onClick={() => { setAddressRequiredOpen(false); onClose(); window.setTimeout(onOpenProfile, 0); }} className="mt-6 min-h-12 w-full rounded-lg bg-[#2D2926] px-5 text-xs font-bold uppercase tracking-[.14em] text-[#F4F1EE] transition-colors hover:bg-[#5A5A40]">Fill up now</button>
               </motion.div>
             </motion.div>
           )}
