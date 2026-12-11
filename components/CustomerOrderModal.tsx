@@ -165,16 +165,11 @@ export function CustomerOrderModal({
       setUserId(confirmedSession?.user.id ?? null);
       if (confirmedSession?.user) {
         setEmail(confirmedSession.user.email ?? "");
-        const [{ data, error: profileError }, { data: addressRows, error: addressesError }] = await Promise.all([
+        const [{ data, error: profileError }, { data: addressRows }] = await Promise.all([
           supabase.from("customer_profiles").select("full_name, contact_number, destination, address, delivery_notes").eq("id", confirmedSession.user.id).maybeSingle(),
           supabase.from("customer_addresses").select("id, label, full_name, contact_number, destination, address, delivery_notes, region, province, city_municipality, barangay, postal_code, is_default").eq("user_id", confirmedSession.user.id).order("is_default", { ascending: false }).order("updated_at", { ascending: false }),
         ]);
         const saved = (addressRows ?? []) as SavedCheckoutAddress[];
-        if (!addressesError && saved.length === 0) {
-          onClose();
-          onOpenProfile();
-          return;
-        }
         setSavedAddresses(saved);
         const defaultAddress = saved.find((item) => item.is_default) ?? saved[0];
         if (!profileError && data) {
@@ -303,6 +298,11 @@ export function CustomerOrderModal({
     event.preventDefault();
     if (!userId) return;
     if (!shippingQuoteReference) {
+      if (savedAddresses.length === 0) {
+        onClose();
+        onOpenProfile();
+        return;
+      }
       setError('Please fill in your complete delivery address before placing your order.');
       document.getElementById('delivery-details')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
