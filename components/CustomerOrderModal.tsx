@@ -296,11 +296,14 @@ export function CustomerOrderModal({
 
   const handleOrder = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!userId) return;
+    if (!userId) {
+      setError("Please sign in before placing your order.");
+      return;
+    }
     if (!shippingQuoteReference) {
       if (savedAddresses.length === 0) {
         onClose();
-        onOpenProfile();
+        window.setTimeout(onOpenProfile, 0);
         return;
       }
       setError('Please fill in your complete delivery address before placing your order.');
