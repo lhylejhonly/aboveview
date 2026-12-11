@@ -471,6 +471,7 @@ export function CustomerOrderModal({
             ) : (
               <form
                 onSubmit={handleOrder}
+                noValidate
                 className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[.82fr_1.18fr] lg:gap-8"
               >
                 <section className="lg:col-span-2 rounded-xl border border-[#DDD7CF] bg-[#FCFBF9] p-4 sm:p-5">
