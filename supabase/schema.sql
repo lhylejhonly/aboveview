@@ -100,6 +100,8 @@ create table if not exists public.orders (
   quantity integer not null check (quantity > 0), unit_price numeric(12, 2) not null check (unit_price >= 0),
   voucher_code text, discount_amount numeric(12, 2) not null default 0 check (discount_amount >= 0),
   full_name text not null, contact_number text not null, destination text not null, address text not null,
+  region text not null default '', province text not null default '', city_municipality text not null default '',
+  barangay text not null default '', postal_code text not null default '',
   delivery_notes text not null default '', status text not null default 'pending' check (status in ('pending', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled')),
   created_at timestamptz not null default now()
 );
