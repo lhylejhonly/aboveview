@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FileText, Plus, Printer, Send, Trash2, X } from "lucide-react";
+import { Download, FileText, Plus, Printer, Send, Trash2, X } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
 import { useAdmin } from "@/context/AdminContext";
 import type { Product } from "@/types";
+import { jsPDF } from "jspdf";
 
 type SourceOrder = {
   id: string;
@@ -166,7 +167,7 @@ export function InvoiceComposer({ order, onClose }: { order?: SourceOrder | null
 }
 
 function InvoicePreview({ invoice, sending, message, onPrint, onSend }: { invoice: Invoice; sending: boolean; message: string; onPrint: () => void; onSend: () => void }) {
-  return <div className="p-5 sm:p-7"><div className="rounded-xl border border-[#deded8] bg-white p-5 sm:p-7"><div className="flex flex-col justify-between gap-5 sm:flex-row"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#85898a]">Bill to</p><p className="mt-2 text-lg font-semibold text-[#20242b]">{invoice.customer_name}</p><p className="mt-1 text-xs text-[#777b80]">{invoice.customer_email || invoice.customer_phone || "No email or phone added"}</p><p className="mt-1 text-xs text-[#777b80]">{invoice.customer_address || "No address added"}</p></div><div className="sm:text-right"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#85898a]">Invoice</p><p className="mt-2 text-lg font-semibold text-[#20242b]">{invoice.invoice_number}</p><p className="mt-1 text-xs text-[#777b80]">{new Date(invoice.created_at).toLocaleDateString("en-PH")}</p></div></div><div className="mt-6 divide-y divide-[#ecece6] border-y border-[#ecece6]">{invoice.items.map((item, index) => <div key={index} className="flex items-center justify-between gap-3 py-3 text-sm"><div><p className="font-medium">{item.name}{item.size ? ` · ${item.size}` : ""}</p><p className="mt-1 text-xs text-[#85898a]">Qty {item.quantity} · {formatPrice(Number(item.unitPrice))} each</p></div><p className="font-semibold">{formatPrice(Number(item.quantity) * Number(item.unitPrice))}</p></div>)}</div><div className="ml-auto mt-5 max-w-xs space-y-2 text-sm"><div className="flex justify-between"><span className="text-[#777b80]">Subtotal</span><span>{formatPrice(Number(invoice.subtotal))}</span></div><div className="flex justify-between"><span className="text-[#777b80]">Shipping</span><span>{formatPrice(Number(invoice.shipping_fee))}</span></div><div className="flex justify-between"><span className="text-[#777b80]">Discount</span><span>- {formatPrice(Number(invoice.discount_amount))}</span></div><div className="flex justify-between border-t border-[#20242b] pt-3 text-base font-bold"><span>Total</span><span>{formatPrice(Number(invoice.total))}</span></div></div><div className="mt-5 rounded-lg bg-[#f2f3ed] p-3 text-xs text-[#62676a]">{invoice.payment_status} via {invoice.payment_method}{invoice.notes ? ` · ${invoice.notes}` : ""}</div></div><div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" onClick={onPrint} className="inline-flex items-center gap-2 rounded-lg border border-[#dfe0da] px-4 py-2.5 text-xs font-semibold text-[#626741] hover:bg-[#f2f3ed]"><Printer className="h-3.5 w-3.5" />Print / Save PDF</button><button type="button" disabled={sending || !invoice.customer_email} onClick={onSend} title={invoice.customer_email ? "Send invoice by email" : "Add an email to send the invoice"} className="inline-flex items-center gap-2 rounded-lg bg-[#74784f] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#626741] disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-3.5 w-3.5" />{sending ? "Sending..." : invoice.sent_at ? "Send again" : "Send invoice"}</button></div>{message && <p className={`mt-3 rounded-lg border p-3 text-xs ${message.includes("successfully") ? "border-[#cfdcc8] bg-[#f0f5ed] text-[#4d633e]" : "border-[#f0c9bd] bg-[#fff6f2] text-[#a5523b]"}`}>{message}</p>}</div>;
+  return <div className="p-5 sm:p-7"><div className="rounded-xl border border-[#deded8] bg-white p-5 sm:p-7"><div className="flex flex-col justify-between gap-5 sm:flex-row"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#85898a]">Bill to</p><p className="mt-2 text-lg font-semibold text-[#20242b]">{invoice.customer_name}</p><p className="mt-1 text-xs text-[#777b80]">{invoice.customer_email || invoice.customer_phone || "No email or phone added"}</p><p className="mt-1 text-xs text-[#777b80]">{invoice.customer_address || "No address added"}</p></div><div className="sm:text-right"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#85898a]">Invoice</p><p className="mt-2 text-lg font-semibold text-[#20242b]">{invoice.invoice_number}</p><p className="mt-1 text-xs text-[#777b80]">{new Date(invoice.created_at).toLocaleDateString("en-PH")}</p></div></div><div className="mt-6 divide-y divide-[#ecece6] border-y border-[#ecece6]">{invoice.items.map((item, index) => <div key={index} className="flex items-center justify-between gap-3 py-3 text-sm"><div><p className="font-medium">{item.name}{item.size ? ` · ${item.size}` : ""}</p><p className="mt-1 text-xs text-[#85898a]">Qty {item.quantity} · {formatPrice(Number(item.unitPrice))} each</p></div><p className="font-semibold">{formatPrice(Number(item.quantity) * Number(item.unitPrice))}</p></div>)}</div><div className="ml-auto mt-5 max-w-xs space-y-2 text-sm"><div className="flex justify-between"><span className="text-[#777b80]">Subtotal</span><span>{formatPrice(Number(invoice.subtotal))}</span></div><div className="flex justify-between"><span className="text-[#777b80]">Shipping</span><span>{formatPrice(Number(invoice.shipping_fee))}</span></div><div className="flex justify-between"><span className="text-[#777b80]">Discount</span><span>- {formatPrice(Number(invoice.discount_amount))}</span></div><div className="flex justify-between border-t border-[#20242b] pt-3 text-base font-bold"><span>Total</span><span>{formatPrice(Number(invoice.total))}</span></div></div><div className="mt-5 rounded-lg bg-[#f2f3ed] p-3 text-xs text-[#62676a]">{invoice.payment_status} via {invoice.payment_method}{invoice.notes ? ` · ${invoice.notes}` : ""}</div></div><div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => downloadInvoice(invoice)} className="inline-flex items-center gap-2 rounded-lg border border-[#dfe0da] px-4 py-2.5 text-xs font-semibold text-[#626741] hover:bg-[#f2f3ed]"><Download className="h-3.5 w-3.5" />Download PDF</button><button type="button" onClick={onPrint} className="inline-flex items-center gap-2 rounded-lg border border-[#dfe0da] px-4 py-2.5 text-xs font-semibold text-[#626741] hover:bg-[#f2f3ed]"><Printer className="h-3.5 w-3.5" />Print</button><button type="button" disabled={sending || !invoice.customer_email} onClick={onSend} title={invoice.customer_email ? "Send invoice by email" : "Add an email to send the invoice"} className="inline-flex items-center gap-2 rounded-lg bg-[#74784f] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#626741] disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-3.5 w-3.5" />{sending ? "Sending..." : invoice.sent_at ? "Send again" : "Send invoice"}</button></div>{message && <p className={`mt-3 rounded-lg border p-3 text-xs ${message.includes("successfully") ? "border-[#cfdcc8] bg-[#f0f5ed] text-[#4d633e]" : "border-[#f0c9bd] bg-[#fff6f2] text-[#a5523b]"}`}>{message}</p>}</div>;
 }
 
 function printInvoice(invoice: Invoice) {
@@ -175,6 +176,109 @@ function printInvoice(invoice: Invoice) {
   const rows = invoice.items.map((item) => `<tr><td>${escapePrint(item.name)}${item.size ? ` (${escapePrint(item.size)})` : ""}</td><td class="center">${item.quantity}</td><td class="right">PHP ${(Number(item.quantity) * Number(item.unitPrice)).toFixed(2)}</td></tr>`).join("");
   popup.document.write(`<!doctype html><html><head><title>${escapePrint(invoice.invoice_number)}</title><style>body{font-family:Arial,sans-serif;color:#292727;margin:0;padding:42px;background:#fff}main{max-width:700px;margin:0 auto}.brand{font-size:25px;font-weight:900;letter-spacing:7px}.muted{color:#777;margin-top:6px;font-size:12px}.top{display:flex;justify-content:space-between;gap:30px;border-bottom:2px solid #292727;padding-bottom:28px}.label{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:#777;margin-top:30px}h1{font-size:28px;margin:7px 0 0}table{width:100%;border-collapse:collapse;margin-top:28px}th{font-size:10px;text-align:left;text-transform:uppercase;letter-spacing:1px;color:#777;padding:10px 0;border-bottom:1px solid #ddd}td{padding:13px 0;border-bottom:1px solid #eee}.center{text-align:center}.right{text-align:right}.totals{margin:24px 0 0 auto;width:260px}.line{display:flex;justify-content:space-between;padding:5px 0}.grand{border-top:2px solid #292727;margin-top:8px;padding-top:12px;font-size:18px;font-weight:700}.note{margin-top:28px;background:#f3f2ed;padding:14px;font-size:12px;color:#555}@media print{body{padding:0}.no-print{display:none}}</style></head><body><main><div class="top"><div><div class="brand">ABOVE</div><div class="muted">APPRL / INVOICE</div></div><div style="text-align:right"><div class="label" style="margin-top:0">Invoice</div><h1>${escapePrint(invoice.invoice_number)}</h1><div class="muted">${new Date(invoice.created_at).toLocaleDateString("en-PH")}</div></div></div><div style="display:flex;justify-content:space-between;gap:30px"><div><div class="label">Bill to</div><strong style="display:block;margin-top:8px">${escapePrint(invoice.customer_name)}</strong><div class="muted">${escapePrint(invoice.customer_email || invoice.customer_phone || "")}</div><div class="muted">${escapePrint(invoice.customer_address)}</div></div></div><table><thead><tr><th>Item</th><th class="center">Qty</th><th class="right">Amount</th></tr></thead><tbody>${rows}</tbody></table><div class="totals"><div class="line"><span>Subtotal</span><span>PHP ${Number(invoice.subtotal).toFixed(2)}</span></div><div class="line"><span>Shipping</span><span>PHP ${Number(invoice.shipping_fee).toFixed(2)}</span></div><div class="line"><span>Discount</span><span>- PHP ${Number(invoice.discount_amount).toFixed(2)}</span></div><div class="line grand"><span>Total</span><span>PHP ${Number(invoice.total).toFixed(2)}</span></div></div><div class="note">Payment: ${escapePrint(invoice.payment_status)} via ${escapePrint(invoice.payment_method)}${invoice.notes ? `<br>${escapePrint(invoice.notes)}` : ""}</div></main><script>window.onload=function(){window.focus();window.print()}</script></body></html>`);
   popup.document.close();
+}
+
+function downloadInvoice(invoice: Invoice) {
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const right = pageWidth - 18;
+  let y = 20;
+  doc.setTextColor(45, 41, 38);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  doc.text("ABOVE", 18, y);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(140, 128, 109);
+  doc.text("APPRL / INVOICE", 18, y + 7);
+  doc.setTextColor(45, 41, 38);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text(invoice.invoice_number, right, y, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(119, 119, 119);
+  doc.text(new Date(invoice.created_at).toLocaleDateString("en-PH"), right, y + 7, { align: "right" });
+  y = 38;
+  doc.setDrawColor(45, 41, 38);
+  doc.setLineWidth(0.6);
+  doc.line(18, y, right, y);
+  y += 14;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.setTextColor(140, 128, 109);
+  doc.text("BILL TO", 18, y);
+  y += 7;
+  doc.setFontSize(12);
+  doc.setTextColor(45, 41, 38);
+  doc.text(invoice.customer_name, 18, y);
+  y += 6;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(102, 95, 88);
+  const customerLines = doc.splitTextToSize([invoice.customer_email || invoice.customer_phone || "", invoice.customer_address || ""].filter(Boolean).join("\n"), 90);
+  doc.text(customerLines, 18, y);
+  y += Math.max(12, customerLines.length * 5 + 8);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.setTextColor(140, 128, 109);
+  doc.text("ITEM", 18, y);
+  doc.text("QTY", 135, y, { align: "right" });
+  doc.text("AMOUNT", right, y, { align: "right" });
+  y += 4;
+  doc.setDrawColor(225, 221, 214);
+  doc.line(18, y, right, y);
+  y += 8;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  for (const item of invoice.items) {
+    if (y > 260) {
+      doc.addPage();
+      y = 20;
+    }
+    const itemLabel = `${item.name}${item.size ? ` (${item.size})` : ""}`;
+    const itemLines = doc.splitTextToSize(itemLabel, 100);
+    doc.setTextColor(45, 41, 38);
+    doc.text(itemLines, 18, y);
+    doc.setTextColor(80, 75, 70);
+    doc.text(String(item.quantity), 135, y, { align: "right" });
+    doc.text(`PHP ${(Number(item.quantity) * Number(item.unitPrice)).toFixed(2)}`, right, y, { align: "right" });
+    y += Math.max(8, itemLines.length * 5 + 3);
+    doc.setDrawColor(238, 235, 230);
+    doc.line(18, y - 3, right, y - 3);
+  }
+  y += 8;
+  const totalRows = [
+    ["Subtotal", `PHP ${Number(invoice.subtotal).toFixed(2)}`],
+    ["Shipping", `PHP ${Number(invoice.shipping_fee).toFixed(2)}`],
+    ["Discount", `- PHP ${Number(invoice.discount_amount).toFixed(2)}`],
+  ];
+  doc.setFontSize(9);
+  doc.setTextColor(102, 95, 88);
+  for (const [label, value] of totalRows) {
+    doc.text(label, 125, y, { align: "right" });
+    doc.text(value, right, y, { align: "right" });
+    y += 6;
+  }
+  doc.setDrawColor(45, 41, 38);
+  doc.setLineWidth(0.5);
+  doc.line(125, y, right, y);
+  y += 8;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.setTextColor(45, 41, 38);
+  doc.text("Total", 125, y, { align: "right" });
+  doc.text(`PHP ${Number(invoice.total).toFixed(2)}`, right, y, { align: "right" });
+  y += 14;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(102, 95, 88);
+  const payment = `Payment: ${invoice.payment_status} via ${invoice.payment_method}${invoice.notes ? `\n${invoice.notes}` : ""}`;
+  const paymentLines = doc.splitTextToSize(payment, pageWidth - 36);
+  doc.setFillColor(241, 237, 231);
+  doc.rect(18, y - 5, pageWidth - 36, paymentLines.length * 5 + 10, "F");
+  doc.text(paymentLines, 23, y + 2);
+  doc.save(`${invoice.invoice_number}.pdf`);
 }
 
 function escapePrint(value: string) {
