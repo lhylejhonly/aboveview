@@ -174,23 +174,30 @@ function printInvoice(invoice: Invoice) {
   const popup = window.open("", "_blank", "noopener,noreferrer,width=820,height=900");
   if (!popup) return;
   const rows = invoice.items.map((item) => `<tr><td>${escapePrint(item.name)}${item.size ? ` (${escapePrint(item.size)})` : ""}</td><td class="center">${item.quantity}</td><td class="right">PHP ${(Number(item.quantity) * Number(item.unitPrice)).toFixed(2)}</td></tr>`).join("");
-  popup.document.write(`<!doctype html><html><head><title>${escapePrint(invoice.invoice_number)}</title><style>body{font-family:Arial,sans-serif;color:#292727;margin:0;padding:42px;background:#fff}main{max-width:700px;margin:0 auto}.brand{font-size:25px;font-weight:900;letter-spacing:7px}.muted{color:#777;margin-top:6px;font-size:12px}.top{display:flex;justify-content:space-between;gap:30px;border-bottom:2px solid #292727;padding-bottom:28px}.label{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:#777;margin-top:30px}h1{font-size:28px;margin:7px 0 0}table{width:100%;border-collapse:collapse;margin-top:28px}th{font-size:10px;text-align:left;text-transform:uppercase;letter-spacing:1px;color:#777;padding:10px 0;border-bottom:1px solid #ddd}td{padding:13px 0;border-bottom:1px solid #eee}.center{text-align:center}.right{text-align:right}.totals{margin:24px 0 0 auto;width:260px}.line{display:flex;justify-content:space-between;padding:5px 0}.grand{border-top:2px solid #292727;margin-top:8px;padding-top:12px;font-size:18px;font-weight:700}.note{margin-top:28px;background:#f3f2ed;padding:14px;font-size:12px;color:#555}@media print{body{padding:0}.no-print{display:none}}</style></head><body><main><div class="top"><div><div class="brand">ABOVE</div><div class="muted">APPRL / INVOICE</div></div><div style="text-align:right"><div class="label" style="margin-top:0">Invoice</div><h1>${escapePrint(invoice.invoice_number)}</h1><div class="muted">${new Date(invoice.created_at).toLocaleDateString("en-PH")}</div></div></div><div style="display:flex;justify-content:space-between;gap:30px"><div><div class="label">Bill to</div><strong style="display:block;margin-top:8px">${escapePrint(invoice.customer_name)}</strong><div class="muted">${escapePrint(invoice.customer_email || invoice.customer_phone || "")}</div><div class="muted">${escapePrint(invoice.customer_address)}</div></div></div><table><thead><tr><th>Item</th><th class="center">Qty</th><th class="right">Amount</th></tr></thead><tbody>${rows}</tbody></table><div class="totals"><div class="line"><span>Subtotal</span><span>PHP ${Number(invoice.subtotal).toFixed(2)}</span></div><div class="line"><span>Shipping</span><span>PHP ${Number(invoice.shipping_fee).toFixed(2)}</span></div><div class="line"><span>Discount</span><span>- PHP ${Number(invoice.discount_amount).toFixed(2)}</span></div><div class="line grand"><span>Total</span><span>PHP ${Number(invoice.total).toFixed(2)}</span></div></div><div class="note">Payment: ${escapePrint(invoice.payment_status)} via ${escapePrint(invoice.payment_method)}${invoice.notes ? `<br>${escapePrint(invoice.notes)}` : ""}</div></main><script>window.onload=function(){window.focus();window.print()}</script></body></html>`);
+  popup.document.write(`<!doctype html><html><head><title>${escapePrint(invoice.invoice_number)}</title><style>body{font-family:Arial,sans-serif;color:#292727;margin:0;padding:42px;background:#fff}main{max-width:700px;margin:0 auto}.logo{width:48px;height:48px;object-fit:contain;vertical-align:middle;margin-right:12px}.brand{font-size:25px;font-weight:900;letter-spacing:5px;display:inline-block;vertical-align:middle}.muted{color:#777;margin-top:6px;font-size:12px}.top{display:flex;justify-content:space-between;gap:30px;border-bottom:2px solid #292727;padding-bottom:28px}.label{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:#777;margin-top:30px}h1{font-size:28px;margin:7px 0 0}table{width:100%;border-collapse:collapse;margin-top:28px}th{font-size:10px;text-align:left;text-transform:uppercase;letter-spacing:1px;color:#777;padding:10px 0;border-bottom:1px solid #ddd}td{padding:13px 0;border-bottom:1px solid #eee}.center{text-align:center}.right{text-align:right}.totals{margin:24px 0 0 auto;width:260px}.line{display:flex;justify-content:space-between;padding:5px 0}.grand{border-top:2px solid #292727;margin-top:8px;padding-top:12px;font-size:18px;font-weight:700}.note{margin-top:28px;background:#f3f2ed;padding:14px;font-size:12px;color:#555}@media print{body{padding:0}.no-print{display:none}}</style></head><body><main><div class="top"><div><img class="logo" src="/images/logo.png" alt="Above Apprl logo"><div class="brand">ABOVE APPRL<div class="muted">APPRL / INVOICE</div></div></div><div style="text-align:right"><div class="label" style="margin-top:0">Invoice</div><h1>${escapePrint(invoice.invoice_number)}</h1><div class="muted">${new Date(invoice.created_at).toLocaleDateString("en-PH")}</div></div></div><div style="display:flex;justify-content:space-between;gap:30px"><div><div class="label">Bill to</div><strong style="display:block;margin-top:8px">${escapePrint(invoice.customer_name)}</strong><div class="muted">${escapePrint(invoice.customer_email || invoice.customer_phone || "")}</div><div class="muted">${escapePrint(invoice.customer_address)}</div></div></div><table><thead><tr><th>Item</th><th class="center">Qty</th><th class="right">Amount</th></tr></thead><tbody>${rows}</tbody></table><div class="totals"><div class="line"><span>Subtotal</span><span>PHP ${Number(invoice.subtotal).toFixed(2)}</span></div><div class="line"><span>Shipping</span><span>PHP ${Number(invoice.shipping_fee).toFixed(2)}</span></div><div class="line"><span>Discount</span><span>- PHP ${Number(invoice.discount_amount).toFixed(2)}</span></div><div class="line grand"><span>Total</span><span>PHP ${Number(invoice.total).toFixed(2)}</span></div></div><div class="note">Payment: ${escapePrint(invoice.payment_status)} via ${escapePrint(invoice.payment_method)}${invoice.notes ? `<br>${escapePrint(invoice.notes)}` : ""}</div></main><script>window.onload=function(){window.focus();window.print()}</script></body></html>`);
   popup.document.close();
 }
 
-function downloadInvoice(invoice: Invoice) {
+async function downloadInvoice(invoice: Invoice) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const right = pageWidth - 18;
+  let logoData: string | null = null;
+  try {
+    logoData = await loadImageData("/images/logo.png");
+  } catch {
+    // The text brand below is still a valid fallback if the logo asset fails.
+  }
   let y = 20;
+  if (logoData) doc.addImage(logoData, "PNG", 18, 8, 25, 25);
   doc.setTextColor(45, 41, 38);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
-  doc.text("ABOVE", 18, y);
+  doc.text("ABOVE APPRL", logoData ? 48 : 18, y);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(140, 128, 109);
-  doc.text("APPRL / INVOICE", 18, y + 7);
+  doc.text("APPRL / INVOICE", logoData ? 48 : 18, y + 7);
   doc.setTextColor(45, 41, 38);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
@@ -279,6 +286,18 @@ function downloadInvoice(invoice: Invoice) {
   doc.rect(18, y - 5, pageWidth - 36, paymentLines.length * 5 + 10, "F");
   doc.text(paymentLines, 23, y + 2);
   doc.save(`${invoice.invoice_number}.pdf`);
+}
+
+function loadImageData(url: string) {
+  return fetch(url).then((response) => {
+    if (!response.ok) throw new Error("Unable to load image.");
+    return response.blob();
+  }).then((blob) => new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to read image."));
+    reader.onerror = () => reject(reader.error ?? new Error("Unable to read image."));
+    reader.readAsDataURL(blob);
+  }));
 }
 
 function escapePrint(value: string) {
