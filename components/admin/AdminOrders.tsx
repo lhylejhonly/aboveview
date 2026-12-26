@@ -6,6 +6,7 @@ import {
   Clock3,
   Download,
   Eye,
+  FileText,
   AlertTriangle,
   PackageCheck,
   RefreshCw,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
 import { motion } from "motion/react";
+import { InvoiceComposer } from "@/components/admin/InvoiceComposer";
 
 type Order = {
   id: string;
@@ -77,6 +79,8 @@ export function AdminOrders() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [deletingOrder, setDeletingOrder] = useState<Order | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -166,6 +170,11 @@ export function AdminOrders() {
     }
   };
 
+  const openInvoice = (order?: Order) => {
+    setInvoiceOrder(order ?? null);
+    setInvoiceOpen(true);
+  };
+
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -191,6 +200,12 @@ export function AdminOrders() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => openInvoice()}
+              className="flex items-center justify-center gap-2 rounded-lg bg-[#74784f] px-3 py-2 text-xs font-semibold text-white hover:bg-[#626741]"
+            >
+              <FileText className="h-3.5 w-3.5" /> New invoice
+            </button>
             <button
               onClick={() => downloadCsv("orders.csv", orders)}
               className="flex items-center justify-center gap-2 rounded-lg border border-[#dfe0da] px-3 py-2 text-xs font-semibold text-[#626741] hover:bg-[#f2f3ed]"
@@ -349,6 +364,15 @@ export function AdminOrders() {
                     <td className="px-5 py-4 text-right">
                       <button
                         type="button"
+                        onClick={() => openInvoice(order)}
+                        title={`Create invoice for ${order.order_number}`}
+                        aria-label={`Create invoice for ${order.order_number}`}
+                        className="rounded-md p-2 text-[#626741] hover:bg-[#f2f3ed]"
+                      >
+                        <FileText className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setDeletingOrder(order)}
                         title={`Delete ${order.order_number}`}
                         aria-label={`Delete ${order.order_number}`}
@@ -369,6 +393,17 @@ export function AdminOrders() {
         <OrderDetails
           order={selectedOrder}
           onClose={() => setSelectedOrder(null)}
+          onCreateInvoice={() => openInvoice(selectedOrder)}
+        />
+      )}
+
+      {invoiceOpen && (
+        <InvoiceComposer
+          order={invoiceOrder}
+          onClose={() => {
+            setInvoiceOpen(false);
+            setInvoiceOrder(null);
+          }}
         />
       )}
 
@@ -407,9 +442,11 @@ export function AdminOrders() {
 function OrderDetails({
   order,
   onClose,
+  onCreateInvoice,
 }: {
   order: Order;
   onClose: () => void;
+  onCreateInvoice: () => void;
 }) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -504,7 +541,7 @@ function OrderDetails({
       }}
     >
       <div className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl bg-[#fbfbf8] shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
-        <div className="flex items-start justify-between border-b border-[#e4e5df] p-5 sm:p-6">
+          <div className="flex items-start justify-between border-b border-[#e4e5df] p-5 sm:p-6">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#74784f]">
               Customer and order details
@@ -516,13 +553,16 @@ function OrderDetails({
               </span>
             )}
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close details"
-            className="rounded-full p-2 text-[#6d706c] hover:bg-[#edeee8]"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={onCreateInvoice} className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfe0da] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-[#626741] hover:bg-[#f2f3ed]"><FileText className="h-3.5 w-3.5" /> Invoice</button>
+            <button
+              onClick={onClose}
+              aria-label="Close details"
+              className="rounded-full p-2 text-[#6d706c] hover:bg-[#edeee8]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
         <div className="border-b border-[#e4e5df] bg-[#f2f3ed] px-5 py-4 sm:px-6">
           <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#626741]">
