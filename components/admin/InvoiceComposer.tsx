@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { FileText, Plus, Printer, Send, Trash2, X } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
+import { useAdmin } from "@/context/AdminContext";
+import type { Product } from "@/types";
 
 type SourceOrder = {
   id: string;
@@ -53,6 +55,7 @@ type Invoice = {
 type DraftItem = InvoiceItem;
 
 export function InvoiceComposer({ order, onClose }: { order?: SourceOrder | null; onClose: () => void }) {
+  const { products, loading: productsLoading } = useAdmin();
   const initialAddress = order
     ? [order.address, order.barangay, order.city_municipality || order.destination, order.province, order.postal_code].filter(Boolean).join(", ")
     : "";
@@ -71,6 +74,8 @@ export function InvoiceComposer({ order, onClose }: { order?: SourceOrder | null
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
+  const [productSearch, setProductSearch] = useState("");
+  const [activeItemIndex, setActiveItemIndex] = useState(0);
 
   const subtotal = useMemo(() => items.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.unitPrice || 0), 0), [items]);
   const total = Math.max(0, subtotal + Number(shippingFee || 0) - Number(discountAmount || 0));
@@ -80,6 +85,21 @@ export function InvoiceComposer({ order, onClose }: { order?: SourceOrder | null
       [key]: key === "quantity" ? Math.max(1, Number(value) || 1) : key === "unitPrice" ? Math.max(0, Number(value) || 0) : value,
     } : item));
   };
+
+  const chooseProduct = (product: Product) => {
+    setItems((current) => current.map((item, index) => index === activeItemIndex ? {
+      ...item,
+      name: product.name,
+      code: product.code,
+      size: product.sizes[0] ?? "",
+      unitPrice: Number(product.price),
+    } : item));
+  };
+
+  const visibleProducts = products.filter((product) => {
+    const query = productSearch.trim().toLowerCase();
+    return !query || product.name.toLowerCase().includes(query) || product.code.toLowerCase().includes(query);
+  });
 
   const createInvoice = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -135,7 +155,7 @@ export function InvoiceComposer({ order, onClose }: { order?: SourceOrder | null
           <label className="block text-xs font-semibold text-[#555a5e]">Address<input value={customerAddress} onChange={(event) => setCustomerAddress(event.target.value)} className={inputClass} placeholder="Optional address" /></label>
         </div>
 
-        <div><div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-[#555a5e]">Items</p><button type="button" onClick={() => setItems((current) => [...current, { name: "", code: "", size: "", quantity: 1, unitPrice: 0 }])} className="inline-flex items-center gap-1 text-xs font-semibold text-[#626741] hover:text-[#20242b]"><Plus className="h-3.5 w-3.5" />Add item</button></div><div className="space-y-3">{items.map((item, index) => <div key={index} className="rounded-xl border border-[#e2e3dd] bg-white p-3"><div className="grid gap-2 sm:grid-cols-[1.6fr_.7fr_.7fr_.5fr_.8fr_auto]"><input required value={item.name} onChange={(event) => updateItem(index, "name", event.target.value)} className={inputClass} placeholder="Product name" /><input value={item.code} onChange={(event) => updateItem(index, "code", event.target.value)} className={inputClass} placeholder="Code" /><input value={item.size} onChange={(event) => updateItem(index, "size", event.target.value)} className={inputClass} placeholder="Size" /><input required type="number" min="1" value={item.quantity} onChange={(event) => updateItem(index, "quantity", event.target.value)} className={inputClass} placeholder="Qty" /><input required type="number" min="0" step="0.01" value={item.unitPrice} onChange={(event) => updateItem(index, "unitPrice", event.target.value)} className={inputClass} placeholder="Price" />{items.length > 1 && <button type="button" onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="rounded-lg p-2 text-[#ad6250] hover:bg-[#f7e9e4]" aria-label="Remove item"><Trash2 className="h-4 w-4" /></button>}</div></div>)}</div></div>
+        <div><div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold text-[#555a5e]">Items</p><p className="mt-1 text-[11px] font-normal text-[#85898a]">Click a product to add it to item {activeItemIndex + 1}.</p></div><button type="button" onClick={() => { setItems((current) => [...current, { name: "", code: "", size: "", quantity: 1, unitPrice: 0 }]); setActiveItemIndex(items.length); }} className="inline-flex items-center gap-1 text-xs font-semibold text-[#626741] hover:text-[#20242b]"><Plus className="h-3.5 w-3.5" />Add item</button></div><div className="rounded-xl border border-[#dfe0da] bg-[#f7f8f3] p-3"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-[11px] font-bold uppercase tracking-wider text-[#626741]">Product catalog</p><input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} className="w-full rounded-lg border border-[#dfe0da] bg-white px-3 py-2 text-xs outline-none focus:border-[#74784f] sm:w-56" placeholder="Search product or code" /></div>{productsLoading ? <p className="mt-3 text-xs text-[#85898a]">Loading products...</p> : visibleProducts.length === 0 ? <p className="mt-3 text-xs text-[#85898a]">No products found. Add products first in Admin → Products.</p> : <div className="mt-3 grid max-h-56 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">{visibleProducts.map((product) => <button type="button" key={product.id} onClick={() => chooseProduct(product)} className="flex items-center gap-2 rounded-lg border border-[#e1e2dc] bg-white p-2 text-left transition hover:border-[#74784f] hover:bg-[#f2f3ed]"><img src={product.frontImage} alt="" className="h-11 w-9 shrink-0 rounded object-cover" /><span className="min-w-0"><span className="block truncate text-[11px] font-semibold text-[#24272b]">{product.name}</span><span className="mt-1 block text-[10px] text-[#85898a]">{product.code}</span><span className="mt-1 block text-[11px] font-semibold text-[#626741]">{formatPrice(Number(product.price))}</span></span></button>)}</div>}</div><div className="mt-3 space-y-3">{items.map((item, index) => <div key={index} onClick={() => setActiveItemIndex(index)} className={`rounded-xl border bg-white p-3 ${activeItemIndex === index ? "border-[#74784f] ring-1 ring-[#74784f]/20" : "border-[#e2e3dd]"}`}><div className="mb-2 flex items-center justify-between"><p className="text-[10px] font-bold uppercase tracking-wider text-[#626741]">Item {index + 1}{activeItemIndex === index ? " · selected" : ""}</p>{items.length > 1 && <button type="button" onClick={() => { setItems((current) => current.filter((_, itemIndex) => itemIndex !== index)); setActiveItemIndex((current) => Math.max(0, Math.min(current, items.length - 2))); }} className="rounded-lg p-1.5 text-[#ad6250] hover:bg-[#f7e9e4]" aria-label="Remove item"><Trash2 className="h-4 w-4" /></button>}</div><div className="grid gap-2 sm:grid-cols-[1.6fr_.7fr_.7fr_.5fr_.8fr]"><input required value={item.name} onFocus={() => setActiveItemIndex(index)} onChange={(event) => updateItem(index, "name", event.target.value)} className={inputClass} placeholder="Product name" /><input value={item.code} onFocus={() => setActiveItemIndex(index)} onChange={(event) => updateItem(index, "code", event.target.value)} className={inputClass} placeholder="Code" /><select value={item.size} onFocus={() => setActiveItemIndex(index)} onChange={(event) => updateItem(index, "size", event.target.value)} className={inputClass}><option value="">Size</option>{(products.find((product) => product.code === item.code)?.sizes ?? []).map((size) => <option key={size} value={size}>{size}</option>)}{item.size && !(products.find((product) => product.code === item.code)?.sizes ?? []).includes(item.size) && <option value={item.size}>{item.size}</option>}</select><input required type="number" min="1" value={item.quantity} onFocus={() => setActiveItemIndex(index)} onChange={(event) => updateItem(index, "quantity", event.target.value)} className={inputClass} placeholder="Qty" /><input required type="number" min="0" step="0.01" value={item.unitPrice} onFocus={() => setActiveItemIndex(index)} onChange={(event) => updateItem(index, "unitPrice", event.target.value)} className={inputClass} placeholder="Price" /></div></div>)}</div></div>
         <div className="grid gap-3 sm:grid-cols-4"><label className="block text-xs font-semibold text-[#555a5e]">Shipping<input type="number" min="0" step="0.01" value={shippingFee} onChange={(event) => setShippingFee(Number(event.target.value) || 0)} className={inputClass} /></label><label className="block text-xs font-semibold text-[#555a5e]">Discount<input type="number" min="0" step="0.01" value={discountAmount} onChange={(event) => setDiscountAmount(Number(event.target.value) || 0)} className={inputClass} /></label><label className="block text-xs font-semibold text-[#555a5e]">Payment method<select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)} className={inputClass}><option value="cash">Cash</option><option value="gcash">GCash</option><option value="bank_transfer">Bank transfer</option><option value="qr">QR payment</option><option value="cod">COD</option></select></label><label className="block text-xs font-semibold text-[#555a5e]">Payment status<select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} className={inputClass}><option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="partial">Partial</option></select></label></div>
         <label className="block text-xs font-semibold text-[#555a5e]">Notes<textarea rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} className={inputClass} placeholder="Optional notes" /></label>
         <div className="flex items-center justify-between border-t border-[#e4e5df] pt-4"><div><p className="text-xs text-[#85898a]">Invoice total</p><p className="mt-1 text-xl font-semibold text-[#20242b]">{formatPrice(total)}</p></div><button disabled={loading} className="rounded-lg bg-[#74784f] px-5 py-3 text-xs font-bold uppercase tracking-[.1em] text-white hover:bg-[#626741] disabled:cursor-wait disabled:opacity-60">{loading ? "Creating..." : "Create invoice"}</button></div>
