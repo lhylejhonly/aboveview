@@ -624,10 +624,10 @@ export function ProductManagement() {
     setActionError(null);
     setNotifyMessage(null);
     try {
-      const response = await fetch("/api/admin/catalog", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "notify-product", value: { id: product.id } }) });
+      const response = await fetch("/api/admin/catalog", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "announce-product", value: { id: product.id } }) });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "Unable to send notifications.");
-      setNotifyMessage(body.sent ? `Sent ${body.sent} availability email${body.sent === 1 ? "" : "s"} for ${product.name}.` : `No pending subscribers for ${product.name}.`);
+      if (!response.ok) throw new Error(body.error || "Unable to send product announcement.");
+      setNotifyMessage(body.sent ? `Sent ${body.sent} product announcement email${body.sent === 1 ? "" : "s"} for ${product.name}.` : "No confirmed registered users found.");
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : "Unable to send notifications.");
     } finally { setNotifying(null); }
@@ -831,7 +831,7 @@ export function ProductManagement() {
                       <button
                         onClick={() => notifyUsers(product)}
                         disabled={product.stockCount <= 0 || notifying === product.id}
-                        title={product.stockCount <= 0 ? "Set stock above zero first" : "Notify users"}
+                        title={product.stockCount <= 0 ? "Set stock above zero first" : "Email registered users"}
                         className="rounded-md p-2 text-[#58704b] hover:bg-[#edf0e3] disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         <Send className="h-4 w-4" />
