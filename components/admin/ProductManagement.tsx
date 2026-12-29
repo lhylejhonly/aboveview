@@ -709,7 +709,7 @@ export function ProductManagement() {
         <select
           value={category}
           onChange={(e) => setFilter(setCategory, e.target.value)}
-          className="rounded-lg border border-[#deded8] px-3 py-2.5 text-sm"
+          className="w-full rounded-lg border border-[#deded8] px-3 py-2.5 text-sm lg:w-auto"
         >
           <option value="all">All categories</option>
           {categories.map((c) => (
@@ -721,7 +721,7 @@ export function ProductManagement() {
         <select
           value={status}
           onChange={(e) => setFilter(setStatus, e.target.value)}
-          className="rounded-lg border border-[#deded8] px-3 py-2.5 text-sm"
+          className="w-full rounded-lg border border-[#deded8] px-3 py-2.5 text-sm lg:w-auto"
         >
           <option value="all">All status</option>
           <option value="active">Active</option>
@@ -730,7 +730,7 @@ export function ProductManagement() {
         <select
           value={sort}
           onChange={(e) => setFilter(setSort, e.target.value)}
-          className="rounded-lg border border-[#deded8] px-3 py-2.5 text-sm"
+          className="w-full rounded-lg border border-[#deded8] px-3 py-2.5 text-sm lg:w-auto"
         >
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
@@ -740,13 +740,13 @@ export function ProductManagement() {
           <option value="name-za">Name: Z–A</option>
         </select>
       </div>
-      <div className="flex items-center justify-between text-sm text-[#777b80]">
+      <div className="flex flex-col items-stretch gap-3 text-sm text-[#777b80] sm:flex-row sm:items-center sm:justify-between">
         Showing {filtered.length ? (page - 1) * pageSize + 1 : 0}–
         {Math.min(page * pageSize, filtered.length)} of {filtered.length}{" "}
         products
         <button
           onClick={() => setEditor("new")}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#74784f] px-4 py-2.5 font-semibold text-white hover:bg-[#626741]"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#74784f] px-4 py-2.5 font-semibold text-white hover:bg-[#626741] sm:shrink-0"
         >
           <Plus className="h-4 w-4" /> Add product
         </button>

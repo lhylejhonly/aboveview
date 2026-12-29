@@ -77,8 +77,8 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-[#383c43] bg-[#20242b] text-[#f2f0ea]">
-      <div className="flex h-20 items-center gap-3 border-b border-[#383c43] px-6">
+    <aside className="flex h-full w-[min(18rem,calc(100vw-3rem))] shrink-0 flex-col border-r border-[#383c43] bg-[#20242b] text-[#f2f0ea]">
+      <div className="flex h-20 shrink-0 items-center gap-3 border-b border-[#383c43] px-5 sm:px-6">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#74784f] text-sm font-black tracking-tight">AV</div>
         <div>
           <p className="text-[11px] font-black uppercase tracking-[0.22em]">Above Viewing</p>
@@ -134,11 +134,11 @@ export function AdminLayout({ children, title, description, action }: { children
           <div className="relative h-full"><AdminSidebar onNavigate={() => setOpen(false)} /><button aria-label="Close navigation" onClick={() => setOpen(false)} className="absolute right-3 top-5 rounded-md p-2 text-[#a4a6a4] hover:bg-[#2c3138]"><X className="h-5 w-5" /></button></div>
         </div>
         <main className="min-w-0 flex-1 lg:ml-64">
-          <header className="flex min-h-20 items-center justify-between gap-3 border-b border-[#deded8] bg-[#f8f7f3] px-4 py-4 sm:px-8">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3"><button aria-label="Open navigation" onClick={() => setOpen(true)} className="rounded-md p-2 text-[#51565b] hover:bg-[#e9e9e3] lg:hidden"><Menu className="h-5 w-5" /></button><div className="min-w-0"><h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>{description && <p className="mt-1 hidden truncate text-sm text-[#777b80] sm:block">{description}</p>}</div></div>
+          <header className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-[#deded8] bg-[#f8f7f3] px-3 py-3 sm:px-8 sm:py-4">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3"><button aria-label="Open navigation" onClick={() => setOpen(true)} className="shrink-0 rounded-md p-2 text-[#51565b] hover:bg-[#e9e9e3] lg:hidden"><Menu className="h-5 w-5" /></button><div className="min-w-0"><h1 className="truncate text-lg font-semibold tracking-tight sm:text-2xl">{title}</h1>{description && <p className="mt-1 hidden truncate text-sm text-[#777b80] sm:block">{description}</p>}</div></div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3"><OrderNotifications />{action}</div>
           </header>
-          <div className="mx-auto max-w-[1500px] p-4 sm:p-8">{children}</div>
+          <div className="mx-auto max-w-[1500px] p-3 sm:p-8">{children}</div>
         </main>
       </div>
     </div>
