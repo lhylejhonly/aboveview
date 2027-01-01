@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Check,
+  Banknote,
   LockKeyhole,
   LogIn,
   Mail,
@@ -27,7 +28,7 @@ interface CustomerOrderModalProps {
   onClose: () => void;
   onOpenProfile: () => void;
 }
-type PaymentMethod = "qr";
+type PaymentMethod = "qr" | "cod";
 interface CustomerProfile {
   full_name: string;
   contact_number: string;
@@ -86,7 +87,7 @@ export function CustomerOrderModal({
   const [shipping, setShipping] = useState<ShippingDetails>(emptyShipping);
   const [size, setSize] = useState(initialSize || product?.sizes[0] || "M");
   const [quantity, setQuantity] = useState(1);
-  const [paymentMethod] = useState<PaymentMethod>("qr");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("qr");
   const [qrPaymentModalOpen, setQrPaymentModalOpen] = useState(false);
   const [paymentAcknowledged, setPaymentAcknowledged] = useState(false);
   const [receiptPath, setReceiptPath] = useState("");
@@ -310,14 +311,16 @@ export function CustomerOrderModal({
       document.getElementById('delivery-details')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    if (!paymentAcknowledged) {
-      setQrPaymentModalOpen(true);
-      return;
-    }
-    if (!receiptPath) {
-      setQrPaymentModalOpen(true);
-      setReceiptError("Please upload your full payment receipt before continuing.");
-      return;
+    if (paymentMethod === "qr") {
+      if (!paymentAcknowledged) {
+        setQrPaymentModalOpen(true);
+        return;
+      }
+      if (!receiptPath) {
+        setQrPaymentModalOpen(true);
+        setReceiptError("Please upload your full payment receipt before continuing.");
+        return;
+      }
     }
     setOrderConfirmationOpen(true);
   };
@@ -359,7 +362,7 @@ export function CustomerOrderModal({
         ...deliveryProfile,
         ...shipping,
         package_weight_kg: Number(shipping.package_weight_kg),
-        cod_amount: 0,
+        cod_amount: paymentMethod === "cod" ? total : 0,
         shipping_fee: shippingFee,
         shipping_fee_pending: shippingFeePending,
         shipping_provider: "manual",
@@ -368,9 +371,9 @@ export function CustomerOrderModal({
         estimated_max_days: Number(shippingEstimate.split("-")[1]?.split(" ")[0]) || null,
         shipping_address_snapshot: { ...deliveryProfile, ...shipping },
         payment_method: paymentMethod,
-        deposit_amount: paymentAmount,
-        deposit_status: "pending",
-        receipt_path: receiptPath,
+        deposit_amount: paymentMethod === "qr" ? paymentAmount : 0,
+        deposit_status: paymentMethod === "qr" ? "pending" : "not_required",
+        receipt_path: paymentMethod === "qr" ? receiptPath : null,
       })
       .select("id, order_number")
       .single();
@@ -442,7 +445,7 @@ export function CustomerOrderModal({
           </div>
           <div className="overflow-y-auto">
             {submittedOrder ? (
-              <SuccessState orderNumber={submittedOrder} shippingFeePending={shippingFeePending} onClose={onClose} />
+              <SuccessState orderNumber={submittedOrder} shippingFeePending={shippingFeePending} paymentMethod={paymentMethod} onClose={onClose} />
             ) : authLoading ? (
               <div className="px-5 py-20 text-center text-sm text-[#6F6963]">
                 Loading your account...
@@ -636,13 +639,27 @@ export function CustomerOrderModal({
                       <p className={labelClass}>Payment method</p>
                       <div className="mt-2 grid gap-2">
                         <PaymentOption
-                          active
+                          active={paymentMethod === "qr"}
                           icon={QrCode}
                           title="Pay via QR"
                           description="Pay the full amount before we prepare your order."
                           onClick={() => {
+                            setPaymentMethod("qr");
                             setPaymentAcknowledged(false);
                             setQrPaymentModalOpen(true);
+                          }}
+                        />
+                        <PaymentOption
+                          active={paymentMethod === "cod"}
+                          icon={Banknote}
+                          title="Cash on Delivery"
+                          description="Pay the full amount in cash when your order arrives."
+                          onClick={() => {
+                            setPaymentMethod("cod");
+                            setPaymentAcknowledged(false);
+                            setReceiptPath("");
+                            setReceiptName("");
+                            setReceiptError("");
                           }}
                         />
                       </div>
@@ -861,10 +878,12 @@ export function CustomerOrderModal({
 function SuccessState({
   orderNumber,
   shippingFeePending,
+  paymentMethod,
   onClose,
 }: {
   orderNumber: string;
   shippingFeePending: boolean;
+  paymentMethod: PaymentMethod;
   onClose: () => void;
 }) {
   return (
@@ -883,7 +902,9 @@ function SuccessState({
         <strong>Next step:</strong>{" "}
         {shippingFeePending
           ? "Thank you! We will contact you to confirm the shipping fee."
-          : "We will review your order and notify you after the payment verification is complete."}
+          : paymentMethod === "cod"
+            ? "Your order is set for Cash on Delivery. Please prepare the exact amount when it arrives."
+            : "We will review your order and notify you after the payment verification is complete."}
       </div>
       <button
         onClick={onClose}
