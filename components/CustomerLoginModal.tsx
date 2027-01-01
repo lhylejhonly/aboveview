@@ -50,14 +50,14 @@ export function CustomerLoginModal({ onClose }: CustomerLoginModalProps) {
   };
 
   return <AccessModal onClose={onClose}>
-    <form onSubmit={sendMagicLink} className="relative mx-auto flex min-h-[100dvh] w-full max-w-[570px] flex-col px-7 pb-8 pt-12 sm:px-12 sm:pb-10 sm:pt-16">
+    <form onSubmit={sendMagicLink} className="relative mx-auto flex min-h-[100dvh] w-full max-w-[570px] flex-col px-7 pb-5 pt-8 sm:px-12 sm:pb-7 sm:pt-12">
       <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#D4B483]/15 blur-3xl" />
       <div className="relative flex flex-col items-center text-center">
         <img src="/images/logo.png" alt="Above Apprl" className="-mb-3 h-16 w-32 object-contain" />
         <p className="mt-1 font-climate text-[15px] tracking-[.16em] text-[#2D2926]">ABOVE APPRL</p>
         <p className="mt-2 text-[10px] uppercase tracking-[.32em] text-[#9A8061]">Keep rising</p>
       </div>
-      <div className="relative mx-auto mt-8 h-px w-12 bg-gradient-to-r from-[#B85D3D] to-[#D4B483]" />
+      <div className="relative mx-auto mt-6 h-px w-12 bg-gradient-to-r from-[#B85D3D] to-[#D4B483]" />
       <h2 className="relative mt-6 text-center font-cormorant text-[43px] font-semibold leading-none tracking-[-.03em] text-[#2D2926] sm:text-[49px]">Sign in</h2>
       <p className="relative mt-3 text-center text-[16px] leading-7 text-[#716A63]">Enter your email and we&apos;ll send you a secure sign-in link</p>
       <label className="relative mt-8 block">
@@ -73,8 +73,8 @@ export function CustomerLoginModal({ onClose }: CustomerLoginModalProps) {
       </label>
       {error && <Feedback tone="error">{error}</Feedback>}
       {message && <Feedback tone="success">{message}</Feedback>}
-      <p className="mt-10 border-t border-[#DED7CF] pt-6 text-center text-[12px] leading-6 text-[#928A81]">By continuing, you agree to our <button type="button" className="font-medium text-[#6F604A] underline decoration-[#B79A69] underline-offset-2 hover:text-[#2D2926]">Terms of service</button></p>
-      <button type="button" className="mt-7 text-center text-[13px] font-medium text-[#6F604A] underline decoration-[#B79A69] underline-offset-2 hover:text-[#2D2926]">Privacy policy</button>
+      <p className="mt-6 border-t border-[#DED7CF] pt-4 text-center text-[12px] leading-6 text-[#928A81]">By continuing, you agree to our <button type="button" className="font-medium text-[#6F604A] underline decoration-[#B79A69] underline-offset-2 hover:text-[#2D2926]">Terms of service</button></p>
+      <button type="button" className="mt-4 pb-1 text-center text-[13px] font-medium text-[#6F604A] underline decoration-[#B79A69] underline-offset-2 hover:text-[#2D2926]">Privacy policy</button>
     </form>
   </AccessModal>;
 }
