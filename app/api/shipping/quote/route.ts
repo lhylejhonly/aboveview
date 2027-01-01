@@ -3,8 +3,11 @@ import crypto from 'node:crypto';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
 import { resolveManualRate } from '@/lib/manual-shipping';
 import { validateShippingAddress } from '@/lib/shipping-validator';
+import { consumeRateLimit, requestIp } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {
+  const limit = consumeRateLimit(`shipping-quote:${requestIp(request)}`, 30, 10 * 60 * 1000);
+  if (!limit.allowed) return NextResponse.json({ error: 'Too many quote requests.' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } });
   try {
     const body = await request.json() as { address?: Record<string, string>; provider?: string };
     const address = validateShippingAddress(body.address ?? {});

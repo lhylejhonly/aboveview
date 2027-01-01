@@ -380,24 +380,15 @@ export function CustomerOrderModal({
         try { localStorage.removeItem("above_selected_voucher"); } catch {}
       }
       try {
+        const { data: { session } } = await supabase.auth.getSession();
         await fetch("/api/orders/notify", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+          },
           body: JSON.stringify({
             orderNumber: data.order_number,
-            customerEmail: email,
-            customerName: deliveryProfile.full_name,
-            contactNumber: deliveryProfile.contact_number,
-            destination: deliveryProfile.destination,
-            address: deliveryProfile.address,
-            deliveryNotes: deliveryProfile.delivery_notes,
-            productName: product.name,
-            productCode: product.code,
-            size,
-            quantity,
-            total: formatPrice(total),
-            paymentMethod,
-            shippingFeePending,
           }),
         });
       } catch {

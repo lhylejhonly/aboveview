@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
+import { consumeRateLimit, requestIp } from '@/lib/rate-limit';
 
 export async function POST(request: Request) {
+  const limit = consumeRateLimit(`availability:${requestIp(request)}`, 5, 10 * 60 * 1000);
+  if (!limit.allowed) return NextResponse.json({ error: 'Too many requests.' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } });
   try {
     const body = await request.json() as { productId?: string; email?: string };
     const productId = body.productId?.trim();
     const email = body.email?.trim().toLowerCase();
-    if (!productId || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!productId || !email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
     }
     const supabase = getSupabaseAdmin();

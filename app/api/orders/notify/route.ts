@@ -1,40 +1,51 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
-
-interface OrderNotification {
-  orderNumber: string;
-  customerEmail: string;
-  customerName: string;
-  contactNumber: string;
-  destination: string;
-  address: string;
-  deliveryNotes?: string;
-  productName: string;
-  productCode: string;
-  size: string;
-  quantity: number;
-  total: string;
-}
+import { getSupabaseAdmin } from '@/lib/supabase-admin';
+import { consumeRateLimit, requestIp } from '@/lib/rate-limit';
 
 const escapeHtml = (value: string) => value.replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char] ?? char);
 
-export async function POST(request: Request) {
-  const smtpHost = process.env.SMTP_HOST;
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPassword = process.env.SMTP_PASSWORD;
-  const storeEmail = process.env.STORE_EMAIL;
-  if (!smtpHost || !smtpUser || !smtpPassword || !storeEmail) return NextResponse.json({ sent: false, reason: 'Email is not configured.' });
+export async function POST(request: NextRequest) {
+  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
 
-  const order = await request.json() as OrderNotification;
-  if (!order.orderNumber || !order.customerEmail || !order.productName || !order.address) return NextResponse.json({ error: 'Incomplete order notification.' }, { status: 400 });
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+    if (userError || !user?.email) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
 
-  const transporter = nodemailer.createTransport({ host: smtpHost, port: Number(process.env.SMTP_PORT ?? 587), secure: process.env.SMTP_SECURE === 'true', auth: { user: smtpUser, pass: smtpPassword } });
-  const cleanSize = order.size.replace(/\s*\([^)]*\)/g, '').trim();
-  const details = `<table style="border-collapse:collapse;width:100%;max-width:560px;font-family:Arial,sans-serif;font-size:14px"><tr><td style="padding:8px 0;color:#777">Order</td><td style="padding:8px 0"><strong>${escapeHtml(order.orderNumber)}</strong></td></tr><tr><td style="padding:8px 0;color:#777">Product</td><td style="padding:8px 0">${escapeHtml(order.productName)}</td></tr><tr><td style="padding:8px 0;color:#777">Size / quantity</td><td style="padding:8px 0">${escapeHtml(cleanSize)} / ${order.quantity}</td></tr><tr><td style="padding:8px 0;color:#777">Total</td><td style="padding:8px 0"><strong>${escapeHtml(order.total)}</strong></td></tr><tr><td style="padding:8px 0;color:#777">Customer</td><td style="padding:8px 0">${escapeHtml(order.customerName)} · ${escapeHtml(order.contactNumber)}</td></tr><tr><td style="padding:8px 0;color:#777">Destination</td><td style="padding:8px 0">${escapeHtml(order.destination)}</td></tr><tr><td style="padding:8px 0;color:#777">Address</td><td style="padding:8px 0">${escapeHtml(order.address)}</td></tr>${order.deliveryNotes ? `<tr><td style="padding:8px 0;color:#777">Notes</td><td style="padding:8px 0">${escapeHtml(order.deliveryNotes)}</td></tr>` : ''}</table>`;
-  const from = process.env.SMTP_FROM ?? smtpUser;
-  const brandFontCss = `<style>div[style*="letter-spacing:5px"],div[style*="letter-spacing:3px"]{font-family:'Climate Crisis','Arial Black',Arial,sans-serif!important}</style>`;
-  const customerEmailHtml = `${brandFontCss}<div style="margin:0;padding:32px 12px;background:#e9e5df;font-family:Arial,Helvetica,sans-serif;color:#2d2926"><div style="max-width:620px;margin:0 auto;background:#fbfaf7;border:1px solid #d9d1c7"><div style="padding:30px 34px;background:#2d2926;color:#f7f4ee"><div style="font-family:'Climate Crisis','Arial Black',Arial,sans-serif;font-size:21px;line-height:1;letter-spacing:5px;font-weight:900">ABOVE</div><div style="font-family:'Climate Crisis','Arial Black',Arial,sans-serif;margin-top:10px;font-size:9px;letter-spacing:3px;color:#c8b79e">APPRL / EVERYDAY ASCENT</div></div><div style="padding:36px 34px 30px"><div style="display:inline-block;padding:7px 11px;background:#e8efe4;color:#56704b;font-size:10px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase">Order received</div><h1 style="margin:18px 0 10px;font-size:29px;line-height:1.15;color:#2d2926">Thank you, ${escapeHtml(order.customerName)}.</h1><p style="margin:0;font-size:15px;line-height:1.7;color:#665f58">Your Above Apprl order has been received. We’ll review it and keep you updated about delivery.</p><div style="margin:28px 0;padding:18px 20px;background:#f1ede7;border:1px solid #ded6cc">${details}</div><div style="padding-top:4px;font-size:12px;line-height:1.7;color:#8c806d">Please keep your order number <strong style="color:#2d2926">${escapeHtml(order.orderNumber)}</strong> for reference. You can reply directly to this email if you need help.</div></div><div style="border-top:1px solid #ded6cc;padding:22px 34px;text-align:center"><div style="font-family:'Climate Crisis','Arial Black',Arial,sans-serif;font-size:12px;font-weight:900;letter-spacing:3px;color:#2d2926">ABOVE APPRL</div><p style="margin:9px 0 0;font-size:10px;letter-spacing:1px;color:#8c806d">Designed for the everyday ascent.</p></div></div></div>`;
-  await transporter.sendMail({ from, to: storeEmail, replyTo: order.customerEmail, subject: `New Above Apprl order ${order.orderNumber}`, html: `<h2>New order received</h2>${details}` });
-  await transporter.sendMail({ from, to: order.customerEmail, subject: `Your Above Apprl order ${order.orderNumber} is received`, html: customerEmailHtml });
-  return NextResponse.json({ sent: true });
+    const limit = consumeRateLimit(`order-notify:${user.id}:${requestIp(request)}`, 3, 10 * 60 * 1000);
+    if (!limit.allowed) return NextResponse.json({ error: 'Too many notification requests.' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } });
+
+    const body = await request.json().catch(() => ({})) as { orderNumber?: string };
+    const orderNumber = body.orderNumber?.trim();
+    if (!orderNumber || orderNumber.length > 40) return NextResponse.json({ error: 'Order is required.' }, { status: 400 });
+
+    // Load all email fields from the authenticated user's order. Browser-supplied
+    // prices, recipient addresses, and product fields are never trusted.
+    const { data: order, error: orderError } = await supabase.from('orders')
+      .select('order_number, product_name, product_code, size, quantity, unit_price, discount_amount, shipping_fee, full_name, contact_number, destination, address, delivery_notes')
+      .eq('order_number', orderNumber)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (orderError || !order) return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
+
+    const smtpHost = process.env.SMTP_HOST;
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPassword = process.env.SMTP_PASSWORD;
+    const storeEmail = process.env.STORE_EMAIL;
+    if (!smtpHost || !smtpUser || !smtpPassword || !storeEmail) return NextResponse.json({ sent: false, reason: 'Email is not configured.' });
+
+    const total = Number(order.unit_price) * Number(order.quantity) - Number(order.discount_amount ?? 0) + Number(order.shipping_fee ?? 0);
+    const customerEmail = user.email;
+    const details = `<table style="border-collapse:collapse;width:100%;max-width:560px;font-family:Arial,sans-serif;font-size:14px"><tr><td>Order</td><td><strong>${escapeHtml(order.order_number)}</strong></td></tr><tr><td>Product</td><td>${escapeHtml(order.product_name)} (${escapeHtml(order.product_code)})</td></tr><tr><td>Size / quantity</td><td>${escapeHtml(order.size)} / ${Number(order.quantity)}</td></tr><tr><td>Total</td><td><strong>PHP ${total.toFixed(2)}</strong></td></tr><tr><td>Customer</td><td>${escapeHtml(order.full_name)} · ${escapeHtml(order.contact_number)}</td></tr><tr><td>Destination</td><td>${escapeHtml(order.destination)}</td></tr><tr><td>Address</td><td>${escapeHtml(order.address)}</td></tr>${order.delivery_notes ? `<tr><td>Notes</td><td>${escapeHtml(order.delivery_notes)}</td></tr>` : ''}</table>`;
+    const transporter = nodemailer.createTransport({ host: smtpHost, port: Number(process.env.SMTP_PORT ?? 587), secure: process.env.SMTP_SECURE === 'true', auth: { user: smtpUser, pass: smtpPassword }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 10000 });
+    const from = process.env.SMTP_FROM ?? smtpUser;
+    await transporter.sendMail({ from, to: storeEmail, replyTo: customerEmail, subject: `New Above Apprl order ${order.order_number}`, html: `<h2>New order received</h2>${details}` });
+    await transporter.sendMail({ from, to: customerEmail, subject: `Your Above Apprl order ${order.order_number} is received`, html: `<h2>Thank you, ${escapeHtml(order.full_name)}.</h2><p>Your Above Apprl order has been received.</p>${details}` });
+    return NextResponse.json({ sent: true });
+  } catch (error) {
+    console.error('Order notification error:', error);
+    return NextResponse.json({ error: 'Unable to send order notification.' }, { status: 502 });
+  }
 }
