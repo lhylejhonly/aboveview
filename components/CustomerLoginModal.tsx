@@ -50,20 +50,16 @@ export function CustomerLoginModal({ onClose }: CustomerLoginModalProps) {
   };
 
   return <AccessModal onClose={onClose}>
-    <form onSubmit={sendMagicLink} className="relative overflow-hidden px-7 pb-8 pt-9 sm:px-12 sm:pb-11 sm:pt-10">
+    <form onSubmit={sendMagicLink} className="relative mx-auto flex min-h-[100dvh] w-full max-w-[570px] flex-col px-7 pb-8 pt-20 sm:px-12 sm:pb-10 sm:pt-24">
       <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#D4B483]/15 blur-3xl" />
-      <div className="relative mb-8 flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D4B483]/65 bg-[#2D2926] shadow-[0_8px_20px_rgba(45,41,38,.18)]">
-          <img src="/images/logo.png" alt="" className="h-8 w-8 object-contain brightness-0 invert" />
-        </div>
-        <div>
-          <p className="font-cinzel text-[11px] font-bold tracking-[.28em] text-[#2D2926]">ABOVE APPRL</p>
-          <p className="mt-1 text-[9px] uppercase tracking-[.22em] text-[#9A8061]">Everyday ascent</p>
-        </div>
+      <div className="relative flex flex-col items-center text-center">
+        <img src="/images/logo.png" alt="Above Apprl" className="h-20 w-36 object-contain" />
+        <p className="mt-1 font-climate text-[15px] tracking-[.16em] text-[#2D2926]">ABOVE APPRL</p>
+        <p className="mt-2 text-[10px] uppercase tracking-[.32em] text-[#9A8061]">Keep rising</p>
       </div>
-      <div className="relative h-px w-12 bg-gradient-to-r from-[#B85D3D] to-[#D4B483]" />
-      <h2 className="relative mt-5 font-cormorant text-[43px] font-semibold leading-none tracking-[-.03em] text-[#2D2926] sm:text-[49px]">Sign in</h2>
-      <p className="relative mt-3 max-w-md text-[16px] leading-7 text-[#716A63]">Enter your email and we&apos;ll send you a secure sign-in link</p>
+      <div className="relative mx-auto mt-12 h-px w-12 bg-gradient-to-r from-[#B85D3D] to-[#D4B483]" />
+      <h2 className="relative mt-6 text-center font-cormorant text-[43px] font-semibold leading-none tracking-[-.03em] text-[#2D2926] sm:text-[49px]">Sign in</h2>
+      <p className="relative mt-3 text-center text-[16px] leading-7 text-[#716A63]">Enter your email and we&apos;ll send you a secure sign-in link</p>
       <label className="relative mt-8 block">
         <span className="sr-only">Email</span>
         <input required type="email" autoComplete="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} className={inputClass} />
@@ -78,6 +74,7 @@ export function CustomerLoginModal({ onClose }: CustomerLoginModalProps) {
       {error && <Feedback tone="error">{error}</Feedback>}
       {message && <Feedback tone="success">{message}</Feedback>}
       <p className="mt-10 border-t border-[#DED7CF] pt-6 text-center text-[12px] leading-6 text-[#928A81]">By continuing, you agree to our <button type="button" className="font-medium text-[#6F604A] underline decoration-[#B79A69] underline-offset-2 hover:text-[#2D2926]">Terms of service</button></p>
+      <button type="button" className="mt-auto pt-10 text-center text-[13px] font-medium text-[#6F604A] underline decoration-[#B79A69] underline-offset-2 hover:text-[#2D2926]">Privacy policy</button>
     </form>
   </AccessModal>;
 }
@@ -85,5 +82,5 @@ export function CustomerLoginModal({ onClose }: CustomerLoginModalProps) {
 function Feedback({ tone, children }: { tone: 'error' | 'success'; children: React.ReactNode }) { return <p role={tone === 'error' ? 'alert' : 'status'} className={`mt-5 rounded-md border p-3 text-xs leading-5 ${tone === 'error' ? 'border-[#E5BDB0] bg-[#FFF5F1] text-[#9A4D3A]' : 'border-[#CFDCC8] bg-[#F0F5ED] text-[#4D633E]'}`}>{children}</p>; }
 
 function AccessModal({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
-  return <AnimatePresence><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-[#171513]/82 p-3 backdrop-blur-md sm:p-5"><motion.div initial={{ opacity: 0, y: 24, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: .98 }} transition={{ duration: .45, ease }} className="relative my-auto w-full max-w-[570px] overflow-hidden rounded-[24px] border border-[#E0D4C5] bg-[#F4F1EE] shadow-[0_28px_90px_rgba(0,0,0,.42)]"><button onClick={onClose} className="absolute right-4 top-4 z-10 rounded-full p-2 text-[#776F67] transition-colors hover:bg-[#E5DED6] hover:text-[#2D2926]" title="Close login" aria-label="Close login"><X className="h-5 w-5" /></button>{children}</motion.div></motion.div></AnimatePresence>;
+  return <AnimatePresence><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] overflow-y-auto bg-[#F4F1EE]"><motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: .45, ease }} className="relative min-h-full w-full"><button onClick={onClose} className="fixed right-5 top-5 z-10 rounded-full p-2 text-[#776F67] transition-colors hover:bg-[#E5DED6] hover:text-[#2D2926] sm:right-8 sm:top-8" title="Close login" aria-label="Close login"><X className="h-5 w-5" /></button>{children}</motion.div></motion.div></AnimatePresence>;
 }
