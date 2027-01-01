@@ -53,7 +53,7 @@ export function CustomerLoginModal({ onClose }: CustomerLoginModalProps) {
     <form onSubmit={sendMagicLink} className="relative mx-auto flex min-h-[100dvh] w-full max-w-[570px] flex-col px-7 pb-8 pt-12 sm:px-12 sm:pb-10 sm:pt-16">
       <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#D4B483]/15 blur-3xl" />
       <div className="relative flex flex-col items-center text-center">
-        <img src="/images/logo.png" alt="Above Apprl" className="h-20 w-36 object-contain" />
+        <img src="/images/logo.png" alt="Above Apprl" className="-mb-3 h-16 w-32 object-contain" />
         <p className="mt-1 font-climate text-[15px] tracking-[.16em] text-[#2D2926]">ABOVE APPRL</p>
         <p className="mt-2 text-[10px] uppercase tracking-[.32em] text-[#9A8061]">Keep rising</p>
       </div>
@@ -74,7 +74,7 @@ export function CustomerLoginModal({ onClose }: CustomerLoginModalProps) {
       {error && <Feedback tone="error">{error}</Feedback>}
       {message && <Feedback tone="success">{message}</Feedback>}
       <p className="mt-10 border-t border-[#DED7CF] pt-6 text-center text-[12px] leading-6 text-[#928A81]">By continuing, you agree to our <button type="button" className="font-medium text-[#6F604A] underline decoration-[#B79A69] underline-offset-2 hover:text-[#2D2926]">Terms of service</button></p>
-      <button type="button" className="mt-auto pt-10 text-center text-[13px] font-medium text-[#6F604A] underline decoration-[#B79A69] underline-offset-2 hover:text-[#2D2926]">Privacy policy</button>
+      <button type="button" className="mt-7 text-center text-[13px] font-medium text-[#6F604A] underline decoration-[#B79A69] underline-offset-2 hover:text-[#2D2926]">Privacy policy</button>
     </form>
   </AccessModal>;
 }
