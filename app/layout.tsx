@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   title: 'ABOVE APPRL | Premium Streetwear',
   description: 'Discover Above Apprl premium heavyweight streetwear and raw athleisure apparel, designed for the everyday ascent in the Philippines.',
   icons: {
-    icon: [{ url: '/favicon-centered.png?v=2', type: 'image/png' }],
-    shortcut: ['/favicon-centered.png?v=2'],
+    icon: [{ url: '/favicon-centered.png?v=3', type: 'image/png' }],
+    shortcut: ['/favicon-centered.png?v=3'],
   },
   alternates: { canonical: SITE_URL },
   keywords: ['Above Apprl', 'premium streetwear', 'streetwear Philippines', 'raw athleisure'],
