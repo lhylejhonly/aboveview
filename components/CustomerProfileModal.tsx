@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   Bell,
   Check,
+  ChevronDown,
   Clock3,
   CircleDollarSign,
   Edit3,
@@ -99,6 +100,7 @@ export function CustomerProfileModal({
   const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
+  const [addressFormOpen, setAddressFormOpen] = useState(false);
   const [labelName, setLabelName] = useState("Home");
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -169,6 +171,7 @@ export function CustomerProfileModal({
     setProfile((current) => ({ ...current, [key]: value }));
   const reset = () => {
     setEditing(null);
+    setAddressFormOpen(false);
     setLabelName("Home");
     setProfile(emptyProfile);
   };
@@ -179,6 +182,7 @@ export function CustomerProfileModal({
   );
   const edit = (item: SavedAddress) => {
     setEditing(item.id);
+    setAddressFormOpen(true);
     setLabelName(item.label);
     setProfile({
       full_name: item.full_name,
@@ -486,9 +490,21 @@ export function CustomerProfileModal({
                     ))
                   )}
                 </div>
-                <form
+                <button
+                  type="button"
+                  onClick={() => setAddressFormOpen((open) => !open)}
+                  className="mt-5 flex min-h-12 w-full items-center justify-between rounded-xl border border-[#DDD7CF] bg-[#FCFBF9] px-4 text-left transition-colors hover:border-[#B9AA98] hover:bg-white sm:px-5"
+                  aria-expanded={addressFormOpen || Boolean(editing)}
+                >
+                  <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-[#2D2926]">
+                    <Plus className="h-4 w-4 text-[#B85D3D]" />
+                    {editing ? "Edit address" : "Add new address"}
+                  </span>
+                  <ChevronDown className={`h-4 w-4 text-[#8C806D] transition-transform ${addressFormOpen || editing ? "rotate-180" : ""}`} />
+                </button>
+                {(addressFormOpen || Boolean(editing)) && <form
                   onSubmit={save}
-                  className="mt-5 rounded-xl border border-[#DDD7CF] bg-[#FCFBF9] p-4 sm:p-5"
+                  className="mt-2 rounded-xl border border-[#DDD7CF] bg-[#FCFBF9] p-4 sm:p-5"
                 >
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-bold uppercase tracking-[.14em] text-[#2D2926]">
@@ -585,7 +601,7 @@ export function CustomerProfileModal({
                         ? "Save changes"
                         : "Save address"}
                   </button>
-                </form>
+                </form>}
                 <button
                   onClick={async () => {
                     await supabase.auth.signOut();
