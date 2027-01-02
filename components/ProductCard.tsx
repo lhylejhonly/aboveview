@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { Gift, RotateCw } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
 import { Product } from '@/types';
 import { formatPrice } from '@/lib/currency';
@@ -31,8 +31,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, forceFlipped 
   const smoothY = useSpring(mouseY, springConfig);
   const rotateX = useTransform(smoothY, [0, 1], [6, -6]);
   const rotateY = useTransform(smoothX, [0, 1], [-6, 6]);
-  const glareX = useTransform(smoothX, [0, 1], ['0%', '100%']);
-  const glareY = useTransform(smoothY, [0, 1], ['0%', '100%']);
 
   useEffect(() => { setIsFlipped(forceFlipped); }, [forceFlipped]);
 
@@ -56,17 +54,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, forceFlipped 
         onMouseLeave={() => { setIsHovered(false); mouseX.set(0.5); mouseY.set(0.5); }}
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         whileHover={{ scale: 1.01, y: -4, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
-        className="christmas-card group relative flex h-full w-full flex-col overflow-hidden rounded-[4px] border border-[#d4b483]/45 bg-[#fbfaf6] shadow-[0_14px_34px_rgba(31,45,36,.09)] transform-gpu"
+        className="group relative flex h-full w-full flex-col overflow-hidden border border-[#e2ddd5] bg-white transform-gpu"
         id={`product-card-${product.id}`}
       >
-        <motion.div className="absolute inset-0 pointer-events-none z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-[18px]" style={{ background: useTransform([glareX, glareY], ([gx, gy]) => `radial-gradient(circle at ${gx} ${gy}, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 65%)`) }} />
-          <div className="christmas-card__lights pointer-events-none absolute inset-x-0 top-0 z-20 h-1" />
           <div className={`relative aspect-[4/5] w-full cursor-pointer overflow-hidden bg-[#FAF9F6] ${product.isComingSoon ? 'grayscale-[0.35]' : ''}`} onClick={handleImageClick}>
           <div className="absolute top-2 sm:top-3 left-2 sm:left-3 right-2 sm:right-3 z-20 flex items-center justify-between pointer-events-none">
             <div>{product.isComingSoon ? <span className="px-2 py-0.5 bg-[#8E8B82] text-[#F7F5F0] font-sans text-[7px] sm:text-[8px] font-bold tracking-widest uppercase rounded-md shadow-xs">COMING SOON</span> : product.isNew ? <span className="px-2 py-0.5 bg-[#641f2b] text-[#F7F5F0] font-sans text-[7px] sm:text-[8px] font-bold tracking-widest uppercase rounded-md shadow-xs">NEW</span> : product.isBestseller ? <span className="px-2 py-0.5 bg-[#234437] text-[#F7F5F0] font-sans text-[7px] sm:text-[8px] font-bold tracking-widest uppercase rounded-md shadow-xs">BESTSELLER</span> : null}</div>
           </div>
           <div className="relative w-full h-full overflow-hidden">
-            <div className="absolute bottom-5 left-1/2 z-0 h-8 w-3/5 -translate-x-1/2 rounded-[50%] bg-[#234437]/10 blur-xl" />
           <img loading="lazy" decoding="async" key={`${product.id}-${frontImage}`} src={frontImage} alt={`${product.name} Front`} referrerPolicy="no-referrer" onLoad={() => setImageLoadedFront(true)} className={`absolute inset-0 h-full w-full object-contain object-center mix-blend-multiply transition-all duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] ${showBack ? 'opacity-0 scale-[1.08]' : imageLoadedFront ? 'opacity-100 scale-[1.08] group-hover:scale-[1.12]' : 'opacity-0'}`} />
           <img loading="lazy" decoding="async" key={`${product.id}-${backImage}`} src={backImage} alt={`${product.name} Back`} referrerPolicy="no-referrer" onLoad={() => setImageLoadedBack(true)} className={`absolute inset-0 h-full w-full object-contain object-center mix-blend-multiply transition-all duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] ${showBack && imageLoadedBack ? 'opacity-100 scale-[1.08] group-hover:scale-[1.12]' : 'opacity-0 scale-[1.08]'}`} />
           </div>
@@ -83,8 +78,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, forceFlipped 
             <span>{showBack ? 'FRONT' : 'BACK'}</span>
           </button>
         </div>
-        <div className="relative flex w-full min-w-0 flex-1 flex-col justify-between gap-2 border-t border-[#d4b483]/20 bg-gradient-to-b from-[#fbfaf6] to-[#f4f0e7] px-3 pt-4 text-center sm:px-4 sm:pt-5">
-          <span className="mx-auto mb-0 flex items-center gap-1 font-sans text-[7px] font-bold uppercase tracking-[.24em] text-[#8f6a32]"><Gift className="h-2.5 w-2.5" /> Holiday collection</span>
+        <div className="relative flex w-full min-w-0 flex-1 flex-col justify-between gap-2 border-t border-[#e2ddd5] bg-white px-3 pt-4 text-center sm:px-4 sm:pt-5">
+          <span className="mx-auto mb-0 font-sans text-[7px] font-bold uppercase tracking-[.24em] text-[#8E8B82]">Latest collection</span>
           <div>
             <h3 onClick={() => onQuickView?.(product)} className="cursor-pointer break-words font-cormorant text-[21px] font-semibold leading-tight tracking-[0.01em] text-[#23382f] transition-colors hover:text-[#8f6a32] sm:text-2xl">{product.name}</h3>
           </div>
