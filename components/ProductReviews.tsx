@@ -31,6 +31,12 @@ const toReview = (row: ReviewRow): ProductReview => ({
   createdAt: row.created_at,
 });
 
+const maskReviewName = (name: string) => name.trim().split(/\s+/).map(part => {
+  if (part.length <= 1) return '*';
+  if (part.length === 2) return `${part[0]}*`;
+  return `${part[0]}${'*'.repeat(part.length - 2)}${part[part.length - 1]}`;
+}).join(' ');
+
 export function ProductReviews({ productId, onOpenLogin, onStatsChange }: ProductReviewsProps) {
   const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [rating, setRating] = useState(5);
@@ -149,7 +155,7 @@ export function ProductReviews({ productId, onOpenLogin, onStatsChange }: Produc
       {error && <p className="mt-2 text-[10px] text-[#9A4D3A]">{error}</p>}
       {message && <p className="mt-2 text-[10px] text-[#4D633E]">{message}</p>}
       <div className="mt-4 space-y-3">
-        {loading ? <p className="text-[11px] text-[#8E8B82]">Loading reviews...</p> : reviews.length === 0 ? <p className="text-[11px] text-[#8E8B82]">Be the first customer to leave a review.</p> : reviews.slice(0, 5).map(review => <article key={review.id} className="border-b border-[#E5E0DA] pb-3 last:border-0"><div className="flex items-center justify-between gap-3"><span className="text-[11px] font-semibold text-[#2D2926]">{review.displayName}</span><div className="flex items-center gap-2"><time className="text-[10px] text-[#8E8B82]">{new Date(review.createdAt).toLocaleDateString()}</time>{review.userId === userId && <button type="button" onClick={() => void deleteReview(review.id)} className="text-[#9A4D3A] hover:text-[#7A3025]" title="Delete your review" aria-label="Delete your review"><Trash2 className="h-3 w-3" /></button>}</div></div><div className="mt-1 flex gap-0.5">{[1, 2, 3, 4, 5].map(star => <Star key={star} className={`h-3 w-3 ${star <= review.rating ? 'fill-[#B85D3D] text-[#B85D3D]' : 'text-[#D6CFC7]'}`} />)}</div><p className="mt-1 text-xs leading-relaxed text-[#4A443F]">{review.comment}</p></article>)}
+        {loading ? <p className="text-[11px] text-[#8E8B82]">Loading reviews...</p> : reviews.length === 0 ? <p className="text-[11px] text-[#8E8B82]">Be the first customer to leave a review.</p> : reviews.slice(0, 5).map(review => <article key={review.id} className="border-b border-[#E5E0DA] pb-3 last:border-0"><div className="flex items-center justify-between gap-3"><span className="text-[11px] font-semibold text-[#2D2926]">{maskReviewName(review.displayName)}</span><div className="flex items-center gap-2"><time className="text-[10px] text-[#8E8B82]">{new Date(review.createdAt).toLocaleDateString()}</time>{review.userId === userId && <button type="button" onClick={() => void deleteReview(review.id)} className="text-[#9A4D3A] hover:text-[#7A3025]" title="Delete your review" aria-label="Delete your review"><Trash2 className="h-3 w-3" /></button>}</div></div><div className="mt-1 flex gap-0.5">{[1, 2, 3, 4, 5].map(star => <Star key={star} className={`h-3 w-3 ${star <= review.rating ? 'fill-[#B85D3D] text-[#B85D3D]' : 'text-[#D6CFC7]'}`} />)}</div><p className="mt-1 text-xs leading-relaxed text-[#4A443F]">{review.comment}</p></article>)}
       </div>
       </div>
     </section>
